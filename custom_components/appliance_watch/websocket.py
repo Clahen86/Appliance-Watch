@@ -234,7 +234,7 @@ ws_finish = _simple("finish", {}, _finish)
 ws_dismiss = _simple("dismiss", {vol.Required("index"): int}, _dismiss)
 ws_still_running = _simple("still_running", {}, _still_running)
 ws_care_done = _simple("care_done", {vol.Required("task"): str}, _care_done)
-ws_plan = _simple("plan", {vol.Optional("finish_by"): vol.Any(None, vol.Match(r"^$|^\d{1,2}:\d{2}$")), vol.Optional("quiet"): bool}, _plan)
+ws_plan = _simple("plan", {vol.Optional("finish_by"): vol.Any(None, vol.Match(r"^$|^([01]?\d|2[0-3]):[0-5]\d$")), vol.Optional("quiet"): bool}, _plan)
 ws_machine_settings = _simple("machine_settings", {
     vol.Optional("name"): str, vol.Optional(CONF_KIND): vol.In(KINDS), vol.Optional(CONF_DOOR): vol.Any(None, cv.entity_id),
     vol.Optional(CONF_ENERGY): vol.Any(None, cv.entity_id), vol.Optional(CONF_SWITCH): vol.Any(None, cv.entity_id),

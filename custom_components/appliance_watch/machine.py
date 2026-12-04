@@ -62,6 +62,7 @@ TICK = timedelta(seconds=30)
 SAVE_EVERY = 300
 STALE_S = 60 * 60  # a machine working hard whose reading hasn't moved for an hour: the reading has frozen, not the machine
 STALE_W = 200.0
+STALE_KINDS = ("washer", "dryer", "dishwasher", "washer_dryer")  # never steady for an hour; a cooker or charger may well be
 INTERRUPTED = ("power_lost", "timeout")  # ended without being done: never told as "done"
 
 
@@ -183,6 +184,8 @@ class Machine:
                 self._handle(self.detector.sample(time.time(), w))
         self._update_cheap()
         self._refresh()
+        if self.kind in AUTO_EMPTY and self.state == STATE_FINISHED:
+            self._auto_empty()  # it was done before the restart: ready again shortly, not waiting 12 hours
         if self.remind_at and self.state == STATE_FINISHED:
             self._remind_later(max(1.0, self.remind_at - time.time()))  # the reminder that was waiting before the restart
         if not self.imported:
@@ -325,7 +328,8 @@ class Machine:
     def _stale(self) -> bool:
         """The reading says it works hard, but hasn't moved (or been reported) for an hour: the plug has frozen."""
         w = self.detector.w
-        if w is None or w < max(STALE_W, self.profile.active_w) or self.state not in (STATE_RUNNING, STATE_FINISHING):
+        if self.kind not in STALE_KINDS or w is None or w < max(STALE_W, self.profile.active_w) \
+                or self.state not in (STATE_RUNNING, STATE_FINISHING):
             return False
         st = self.hass.states.get(self.option(CONF_POWER))
         if st is None:
@@ -463,14 +467,14 @@ class Machine:
             "energy_kwh": round(cycle["wh"] / 1000, 3), "cost": cycle.get("cost"), "temperature": cycle.get("temp"),
         })
         self.notified_done = None
-        if self.kind in AUTO_EMPTY:
-            self._auto_empty()
-        elif cycle["end_reason"] != "door":
+        if cycle["end_reason"] != "door":
             # Not when the door was opened (someone is there).
             self.hass.async_create_task(self._notify_done(cycle), eager_start=False)
             self.hass.async_create_task(self._say_done(cycle), eager_start=False)
-            if not cycle.get("reminded"):  # one reminder per cycle, also when it went on and finished again
+            if not cycle.get("reminded") and self.kind not in AUTO_EMPTY:  # one reminder per cycle; nothing to empty in a kettle
                 self._remind_later()
+        if self.kind in AUTO_EMPTY:
+            self._auto_empty()
         self._schedule_save(True)
 
     def _interrupted(self, cycle: dict[str, Any]) -> None:
@@ -678,20 +682,26 @@ class Machine:
         except ValueError:
             return None
         now = dt_util.now()
-        at = now.replace(hour=h, minute=m, second=0, microsecond=0)
+        try:
+            at = now.replace(hour=h, minute=m, second=0, microsecond=0)
+        except ValueError:
+            return None
         if at <= now:
             at += timedelta(days=1)
         return dt_util.as_utc(at)
 
     def _quiet_hours(self) -> tuple[int, int] | None:
+        """The quiet hours as minutes of the day (22:00-07:30 -> 1320, 450)."""
         if not self.plan.get("quiet"):
             return None
         try:
-            a = int(str(self.hub.settings.get("quiet_from") or "22:00").split(":")[0])
-            b = int(str(self.hub.settings.get("quiet_to") or "07:00").split(":")[0])
+            mins = []
+            for key, default in (("quiet_from", "22:00"), ("quiet_to", "07:00")):
+                h, m = (int(x) for x in str(self.hub.settings.get(key) or default).split(":")[:2])
+                mins.append(h * 60 + m)
         except ValueError:
             return None
-        return (a, b)
+        return (mins[0], mins[1])
 
     async def async_set_plan(self, finish_by: str | None = None, quiet: bool | None = None) -> None:
         if finish_by is not None:
@@ -867,7 +877,9 @@ class Machine:
             return
         cycle = self.detector.cycle
         same = cycle is not None and cycle.get("id") == held.get("cycle")
-        if held["kind"] in ("done", "remind"):
+        if self.watcher:  # a hot tub that got warm in the night: still warm?
+            matters = held["kind"] == "done" and self.state == STATE_FINISHED
+        elif held["kind"] in ("done", "remind"):
             matters = same and self.state == STATE_FINISHED
         else:  # "start", "resumed": only while it still runs
             matters = same and self.state in (STATE_RUNNING, STATE_FINISHING)

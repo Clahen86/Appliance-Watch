@@ -151,6 +151,7 @@ class Profile:
     min_cycle_s: float  # shorter than this was not a programme
     burst_s: float  # activity shorter than this after the end is the machine finishing off (pump, anti-crease)
     rel_end: float = 0.0  # a charger: below this share of its peak it is only keeping the battery topped up (= done)
+    max_cycle_s: float = 10 * 3600  # longer than this is no programme (a slow cooker or a charger may run all day)
 
 
 PROFILES = {
@@ -163,8 +164,8 @@ PROFILES = {
     KIND_COFFEE: Profile(20, 500, 90, 60, True, 45, 30),
     KIND_DEHUMIDIFIER: Profile(40, 2000, 900, 900, False, 600, 0),  # watched, not cycles
     KIND_FREEZER: Profile(25, 2000, 900, 900, False, 300, 0),  # watched, not cycles
-    KIND_CHARGER: Profile(4, 100000, 600, 300, False, 900, 120, rel_end=0.12),  # steady, then tapers off to a trickle
-    KIND_SLOWCOOKER: Profile(20, 150, 1500, 900, True, 1800, 120),  # hours of heat in short bursts with long rests
+    KIND_CHARGER: Profile(4, 100000, 600, 300, False, 900, 120, rel_end=0.12, max_cycle_s=20 * 3600),  # steady, then tapers off to a trickle
+    KIND_SLOWCOOKER: Profile(20, 150, 1500, 900, True, 1800, 120, max_cycle_s=16 * 3600),  # hours of heat in short bursts with long rests
     KIND_KETTLE: Profile(200, 1000, 20, 15, True, 40, 10),  # a couple of minutes at full power
     KIND_PUMP: Profile(15, 100000, 900, 900, False, 30, 0),  # watched, not cycles
     KIND_SPA: Profile(40, 1200, 900, 900, False, 600, 0),  # watched: told when it is warm

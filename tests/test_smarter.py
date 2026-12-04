@@ -147,3 +147,26 @@ def test_freezer_running_more_than_its_own_normal():
         share = 0.3 if d < 11 else 0.6  # the last three days run twice as much
         w.days[datetime.fromtimestamp(T0 + d * day).date().isoformat()] = share * day
     assert w._runs_more(T0 + 14 * day)
+
+
+def test_charger_trickle_after_done_never_starts_it_again():
+    d = Detector(PROFILES["charger"])
+    ev = feed(d, [(3 * 3600, 100.0), (4 * 3600, 10.0)])  # a steady 10 W keep-alive after a 100 W charge
+    assert [e for e, _ in ev if e in ("started", "finished", "resumed")] == ["started", "finished"]
+
+
+def test_slow_cooker_may_run_twelve_hours():
+    d = Detector(PROFILES["slowcooker"])
+    ev = feed(d, [(600, 180.0), (300, 0.5)] * 48 + [(3600, 0.3)])
+    reasons = [c["end_reason"] for e, c in ev if e == "finished"]
+    assert reasons == ["quiet"]
+
+
+def test_cheapest_never_runs_into_the_quiet_hours():
+    now = datetime(2026, 12, 4, 20, 50, tzinfo=timezone.utc)
+    rows = [(now + timedelta(hours=h), now + timedelta(hours=h + 1), 1.0 + h * 0.01) for h in range(24)]
+    with patch("custom_components.appliance_watch.prices.dt_util.utcnow", return_value=now), \
+            patch("custom_components.appliance_watch.prices.dt_util.as_local", side_effect=lambda x: x):
+        best = prices.cheapest([10.0] * 14, rows, quiet=(21 * 60, 7 * 60 + 30))  # 20:50 + 14 min would end 21:04
+        start = datetime.fromisoformat(best["start"])
+        assert start.date() > now.date() and start.hour * 60 + start.minute >= 450  # not 20:50 (it would end at 21:04)

@@ -377,7 +377,9 @@ class ApplianceWatchPanel extends HTMLElement {
   _ws(msg) { return this._hass.callWS(msg); }
 
   _live(machines) {
-    const before = Object.fromEntries(this._machines.map((m) => [m.entry_id, m.state + (m.last?.id || "")]));
+    const key = (m) => m.state + (m.last?.id || "") + (m.phase || "") + (m.finish_range || []).join() + (m.tentative ? "?" : "")
+      + (m.care || []).length;
+    const before = Object.fromEntries(this._machines.map((m) => [m.entry_id, key(m)]));
     const shape = this._shape();
     this._machines = machines;
     // Only draw the page again when something changes shape; otherwise just the numbers (no flicker, the
@@ -386,7 +388,7 @@ class ApplianceWatchPanel extends HTMLElement {
     if (this._view === "machine") {
       const m = machines.find((x) => x.entry_id === this._open);
       if (!m) return;
-      if (before[m.entry_id] !== m.state + (m.last?.id || "")) return this._loadFull(m.entry_id);
+      if (before[m.entry_id] !== key(m)) return this._loadFull(m.entry_id);  // the phase, the range or care changed too
       if (!this.shadowRoot.activeElement) this._updateLive(m);
     }
   }
@@ -646,7 +648,7 @@ class ApplianceWatchPanel extends HTMLElement {
     const month = f.month?.count ? `<div class="stats"><div><b>${f.month.count}</b><span>${t.cycles}</span></div><div><b>${num(f.month.kwh, this.L, 1)}</b><span>kWh</span></div>
       ${f.month.cost != null ? `<div><b>${money(f.month.cost, m.currency)}</b><span>${t.month.toLowerCase()}</span></div>` : ""}</div>` : "";
     return `${this._bar(esc(m.name), true)}<main>${head}${month}${live}${ask}${findings}${this._care(f, m)}${this._plan(f, m)}
-      ${m.watched ? "" : this._programs(f, m) + this._history(f, m)}${this._stats(f, m)}${this._admin ? this._machineSettings(m) : ""}</main>`;
+      ${m.watched ? "" : this._programs(f, m) + this._history(f, m)}${this._usage(f, m)}${this._admin ? this._machineSettings(m) : ""}</main>`;
   }
 
   _care(f, m) {
@@ -668,7 +670,7 @@ class ApplianceWatchPanel extends HTMLElement {
       <div class="row"><span>${x.quietRun}</span><button class="toggle ${p.quiet ? "on" : ""}" data-act="planquiet"></button></div></section>`;
   }
 
-  _stats(f, m) {
+  _usage(f, m) {
     const x = this.px, st = f.stats;
     if (m.watched || !st || !st.weeks.some((n) => n)) return "";
     const top = Math.max(1, ...st.weeks);

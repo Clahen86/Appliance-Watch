@@ -153,9 +153,17 @@ class Detector:
             return max(base, c.get("peak", 0.0) * self.profile.rel_end)
         return base
 
+    def _fin_act(self) -> float:
+        """After "done": what counts as it doing something again. A charger: the same share of its peak as its end -
+        not its tiny base level, or the trickle that made it done would start it again."""
+        p, c = self.profile, self.cycle
+        if p.rel_end and c:
+            return max(p.active_w, c.get("peak", 0.0) * p.rel_end)
+        return p.active_w
+
     def _threshold(self) -> float:
         if self.state == STATE_FINISHED:
-            return self.profile.active_w
+            return self._fin_act()
         if self.cycle is None:
             return self.profile.active_w if self._low_blocked else self.low_w
         return self._act()
@@ -180,7 +188,7 @@ class Detector:
             c["lost_s"] += dt
             return []
         p = self.profile
-        active = w >= (p.active_w if self.state == STATE_FINISHED else self._act())
+        active = w >= (self._fin_act() if self.state == STATE_FINISHED else self._act())
         if self.state == STATE_FINISHED:
             if self._burst is not None and active:
                 self._burst["wh"] += w * dt / 3600
@@ -253,7 +261,7 @@ class Detector:
             if t - self._unavailable_since >= POWER_LOST_S:
                 return events + self._finish(t, "power_lost")
             return events
-        if t - c["start"] >= MAX_CYCLE_S:
+        if t - c["start"] >= p.max_cycle_s:
             return events + self._finish(t, "timeout")
         if quiet <= 0:
             return events
@@ -326,7 +334,7 @@ class Detector:
             if c["end_reason"] == "power_lost":
                 # Running the moment the reading came back: it never stopped, the reading was only gone.
                 soon = soon or (self._back_at is not None and b["t"] - self._back_at <= 120
-                                and b["t"] - c["start"] < MAX_CYCLE_S)
+                                and b["t"] - c["start"] < p.max_cycle_s)
             if long_enough and soon and not self.door_opened and c["end_reason"] in ("quiet", "forced", "power_lost"):
                 return self._resume(t)
             if long_enough:
@@ -337,7 +345,7 @@ class Detector:
                 self.cycle["last_active"] = b["last"]
                 self.cycle["heat_s"] = 60.0 if b["heat"] else 0.0
                 return events + self._check(t)
-            if self.w is not None and self.w < p.active_w and t - b["last"] >= 60:
+            if self.w is not None and self.w < self._fin_act() and t - b["last"] >= 60:
                 self.after_bursts += 1
                 self._burst = None
         if t - self.finished_at >= FINISHED_KEEP_S:

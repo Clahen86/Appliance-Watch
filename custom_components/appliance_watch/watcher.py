@@ -84,7 +84,7 @@ class Watcher:
         """Above this it runs. A freezer: a little over its lowest level, so a low inverter compressor counts too.
         A hot tub: its heater (the circulation pump runs all the time below it)."""
         if self.kind == KIND_SPA:
-            return 1200.0 if self.run_w is None or self.run_w >= 1200 else max(self.active_w, self.run_w * 0.6)
+            return 700.0  # a heater is 1-3 kW; the circulation pump and lights stay well under
         if self.kind == KIND_DEHUMIDIFIER or self.idle_w is None:
             return self.active_w
         return min(self.active_w, max(5.0, self.idle_w * 2 + 2))
@@ -156,8 +156,9 @@ class Watcher:
 
     def tick(self, t: float) -> list[tuple[str, Any]]:
         self.t = t
-        if self.on and self.on_since is not None and t - self.on_since >= ALWAYS_AFTER_S and self.kind == KIND_PUMP:
-            self.always = True
+        if self.on and self.on_since is not None and t - self.on_since >= ALWAYS_AFTER_S and self.kind == KIND_PUMP \
+                and self.runs < 3 and not self.alert:
+            self.always = True  # it has hardly ever stopped: one that runs all the time (a pump that cycles never is)
         trouble = self._trouble(t)
         if trouble and trouble != self.alert:
             self.alert, self.alert_since = trouble, t
@@ -185,11 +186,11 @@ class Watcher:
         # freezer / fridge
         if self.on and self.on_since is not None and self.runs >= FREEZER_RUNS and t - self.on_since >= self._nonstop_after():
             return "nonstop"
-        if self.kind == KIND_FREEZER and self._runs_more(t):
-            return "more"
         silent_from = self.off_since if self.off_since is not None else self.started
         if not self.on and silent_from is not None and t - silent_from >= self._silent_after():
-            return "stopped"
+            return "stopped"  # (before "more": a freezer that stopped is the worse news)
+        if self.kind == KIND_FREEZER and self._runs_more(t):
+            return "more"
         return None
 
     def _runs_more(self, t: float) -> bool:

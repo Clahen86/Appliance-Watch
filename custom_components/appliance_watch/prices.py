@@ -213,6 +213,7 @@ def cost_of(curve: list[float], start: datetime, rows: list[tuple[datetime, date
 
 def cheapest(curve: list[float], rows: list[tuple[datetime, datetime, float]], hours: int = 24,
              finish_by: datetime | None = None, quiet: tuple[int, int] | None = None) -> dict[str, Any] | None:
+    """(quiet: minutes of the day, from and to.)"""
     """The cheapest start in the coming hours for a cycle like this, against starting now.
 
     finish_by: it must be done by then (the next time it comes). quiet: (from, to) local hours it may not run in (a
@@ -229,12 +230,16 @@ def cheapest(curve: list[float], rows: list[tuple[datetime, datetime, float]], h
             return False
         if quiet is not None:
             a, b = quiet
-            t, end = when, when + length
-            while t < end:
-                h = dt_util.as_local(t).hour
-                if (a <= h < b) if a < b else (h >= a or h < b):
+            end = when + length - timedelta(minutes=1)
+            t = when
+            while True:  # every 15 minutes - and its very last minute, so the end can't slip into the quiet hours
+                lt = dt_util.as_local(t)
+                x = lt.hour * 60 + lt.minute
+                if (a <= x < b) if a < b else (x >= a or x < b):
                     return False
-                t += timedelta(minutes=15)
+                if t >= end:
+                    break
+                t = min(end, t + timedelta(minutes=15))
         return True
 
     now_cost = cost_of(curve, now, rows, starts)

@@ -291,6 +291,7 @@ const T = {
 };
 
 // Added with care, the honest finish time, the cheapest start's limits, stats and the new machines - all 7 languages.
+const NO_EMPTY = new Set(["kettle", "charger"]);  // done is told, nothing to empty: ready again by itself
 const PX = {
   en: { still: "Not done yet", between: "done between {a} and {b}", guess: "probably", phases: { paused: "Paused", drying: "Drying", longer: "Taking longer than usual" },
     care: "Care", careDone: "Done", careLeft: "in {n}", careNow: "due now", careTasks: { drum: "Drum clean", lint: "Lint filter and condenser", filter: "Rinse the filter", clean: "Machine clean", descale: "Descale", service: "Maintenance" },
@@ -503,9 +504,9 @@ class ApplianceWatchPanel extends HTMLElement {
     const d = new Date().toLocaleDateString(LOCALES[this.L], { weekday: "long", day: "numeric", month: "long" });
     const today = d.charAt(0).toUpperCase() + d.slice(1);
     const al = ms.find((m) => m.state === "alert");  // a freezer or dehumidifier in trouble comes first
-    if (al) return { kicker: today, title: `⚠️ ${esc(al.name)}`, sub: w.alerts[al.alert] || w.states.alert, color: "#ef4444", m: al };
+    if (al) return { kicker: today, title: `⚠️ ${esc(al.name)}`, sub: w.alerts[`${al.alert}_${al.kind}`] || w.alerts[al.alert] || w.states.alert, color: "#ef4444", m: al };
     const fin = ms.find((m) => m.state === "finished");
-    if (fin) return { kicker: today, title: `${esc(fin.name)} ${t.isDone}`, sub: w.waiting, color: "#22c55e", m: fin };
+    if (fin) return { kicker: today, title: `${esc(fin.name)} ${fin.watched ? "" : t.isDone}`, sub: fin.watched ? w.warm : NO_EMPTY.has(fin.kind) ? "" : w.waiting, color: "#22c55e", m: fin };
     const run = ms.filter((m) => m.state === "running" || m.state === "finishing")
       .sort((a, b) => (a.finish_time ? new Date(a.finish_time) : 9e15) - (b.finish_time ? new Date(b.finish_time) : 9e15))[0];
     if (run) {
@@ -584,7 +585,7 @@ class ApplianceWatchPanel extends HTMLElement {
       const sub = m.finish_time ? (left <= 1 ? t.soon : `${hm(left)} ${w.left}`) : "";
       return { main, sub };
     }
-    if (m.state === "finished") return { main: `${w.states.finished} <b>${clock(m.finished_at)}</b>`, sub: w.waiting };
+    if (m.state === "finished") return { main: `${w.states.finished} <b>${clock(m.finished_at)}</b>`, sub: NO_EMPTY.has(m.kind) ? "" : w.waiting };
     const last = m.last ? `${t.last}: ${[m.last.program, dur(m.last.duration, this.L), money(m.last.cost, m.currency),
       m.last.saved > 0.05 ? `${t.savedOne} ${money(m.last.saved, m.currency)}` : ""].filter(Boolean).join(" · ")}` : "";
     return { main: w.states.off, sub: last };
@@ -613,7 +614,7 @@ class ApplianceWatchPanel extends HTMLElement {
         <div class="top"><div class="name">${esc(m.name)}</div><span class="state">${m.watched && m.state !== "alert" ? "OK" : w.states[m.state]}</span></div>
         <div class="main">${s.main}</div><div class="sub muted">${esc(s.sub)}</div>
         ${bar}${m.spark ? `<div class="spark-live">${this._chart(m.spark, m.kind, 26, true)}</div>` : ""}<div class="chips">${chips}</div>
-        ${m.state === "finished" ? `<button class="primary done" data-act="emptied" data-id="${m.entry_id}">✓ ${w.emptied}</button>` : ""}
+        ${m.state === "finished" && !m.watched && !NO_EMPTY.has(m.kind) ? `<button class="primary done" data-act="emptied" data-id="${m.entry_id}">✓ ${w.emptied}</button>` : ""}
       </div>
     </div>`;
   }
@@ -635,7 +636,7 @@ class ApplianceWatchPanel extends HTMLElement {
           ${active ? `<span class="chip" id="watt">⚡ ${Math.round(m.power || 0)} ${t.watts}</span>` : ""}</div>
         ${active && (m.phase || m.finish_range) ? `<div class="chips">${m.phase ? `<span class="chip">${esc(this.px.phases[m.phase] || m.phase)}</span>` : ""}
           ${m.finish_range ? `<span class="chip">${this.px.between.replace("{a}", clock(m.finish_range[0])).replace("{b}", clock(m.finish_range[1]))}</span>` : ""}</div>` : ""}
-        <div class="actions">${m.state === "finished" && !m.watched ? `<button class="primary" data-act="emptied" data-id="${m.entry_id}">✓ ${w.emptied}</button>
+        <div class="actions">${m.state === "finished" && !m.watched && !NO_EMPTY.has(m.kind) ? `<button class="primary" data-act="emptied" data-id="${m.entry_id}">✓ ${w.emptied}</button>
           <button class="ghost" data-act="still" data-id="${m.entry_id}">${this.px.still}</button>` : ""}
           ${active ? `<button class="ghost" data-act="finish" data-id="${m.entry_id}">${t.finishNow}</button>` : ""}</div>
       </div></div>`;
@@ -667,7 +668,7 @@ class ApplianceWatchPanel extends HTMLElement {
     return `<section class="card"><h3>💡 ${x.plan}</h3>
       <div class="muted" style="margin-bottom:8px">${c ? x.startAt.replace("{t}", clock(c.start)).replace("{x}", money(c.saving, m.currency)) : x.noCheap}</div>
       <div class="row"><span>${x.finishBy}</span><select data-plan="finish_by">${hours.map((h) => `<option value="${h}" ${(p.finish_by || "") === h ? "selected" : ""}>${h || x.any}</option>`).join("")}</select></div>
-      <div class="row"><span>${x.quietRun}</span><button class="toggle ${p.quiet ? "on" : ""}" data-act="planquiet"></button></div></section>`;
+      <div class="row"><span>${x.quietRun}</span><button class="switch ${p.quiet ? "on" : ""}" data-act="planquiet" aria-pressed="${!!p.quiet}"><span></span></button></div></section>`;
   }
 
   _usage(f, m) {

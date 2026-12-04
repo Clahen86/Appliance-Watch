@@ -86,8 +86,8 @@ class ApplianceWatchCard extends HTMLElement {
       main = m.finish_time ? `${w.doneAt} <b>${clock(m.finish_time)}</b>` : w.states.running;
       sub = m.finish_time ? `${left <= 1 ? "…" : hm(left) + " " + w.left}${m.program ? " · " + esc(m.program) : ""}` : w.unknownTime;
     } else if (m.state === "finished") {
-      main = `${w.states.finished} <b>${clock(m.finished_at)}</b>`;
-      sub = w.waiting;
+      main = m.watched ? `<b>${w.warm}</b>` : `${w.states.finished} <b>${clock(m.finished_at)}</b>`;
+      sub = m.watched || ["kettle", "charger"].includes(m.kind) ? "" : w.waiting;
     } else {
       main = w.states.off;
       sub = m.cheap ? `💡 ${w.cheap} ${clock(m.cheap.start)} · ${w.save} ${money(m.cheap.saving, m.currency)}`
@@ -109,7 +109,7 @@ class ApplianceWatchCard extends HTMLElement {
       <div class="art">${machineSVG(m.kind, m.state, { display: display(m), uid: m.entity_id.replace(/\W/g, "").slice(-10) })}</div>
       <div class="txt"><div class="name">${esc(m.name || w.kinds[m.kind])}</div>
         <div class="main">${main}</div><div class="sub">${sub}</div>${bar}
-        ${m.state === "finished" ? `<button data-empty="${m.entity_id}">✓ ${w.emptied}</button>` : ""}</div>
+        ${m.state === "finished" && !m.watched && !["kettle", "charger"].includes(m.kind) ? `<button data-empty="${m.entity_id}">✓ ${w.emptied}</button>` : ""}</div>
     </div>`;
   }
 }

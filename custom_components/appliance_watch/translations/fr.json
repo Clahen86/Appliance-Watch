@@ -58,7 +58,13 @@
         "coffee": "Machine à café",
         "dehumidifier": "Déshumidificateur",
         "freezer": "Congélateur / réfrigérateur",
-        "other": "Autre"
+        "other": "Autre",
+        "charger": "Chargeur",
+        "slowcooker": "Mijoteuse / cuiseur à riz",
+        "kettle": "Bouilloire",
+        "pump": "Pompe",
+        "spa": "Spa",
+        "aquarium": "Pompe d’aquarium / de bassin"
       }
     }
   },

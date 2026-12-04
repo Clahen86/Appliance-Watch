@@ -55,6 +55,7 @@ _SKIP_NOTIFY = {"notify", "send_message"}
 def async_setup(hass: HomeAssistant) -> None:
     for command in (ws_machines, ws_subscribe, ws_machine, ws_label, ws_learn, ws_add_program, ws_rename, ws_merge, ws_forget, ws_delete_cycle,
                     ws_emptied, ws_finish, ws_dismiss, ws_settings, ws_save_settings, ws_machine_settings,
+                    ws_still_running, ws_care_done, ws_plan,
                     ws_ai_name, ws_ai_explain, ws_speak_test):
         websocket_api.async_register_command(hass, command)
 
@@ -176,6 +177,18 @@ async def _finish(hass, m: Machine, msg):
     m.async_force_finish()
 
 
+async def _still_running(hass, m: Machine, msg):
+    m.async_still_running()
+
+
+async def _care_done(hass, m: Machine, msg):
+    await m.async_care_done(msg["task"])
+
+
+async def _plan(hass, m: Machine, msg):
+    await m.async_set_plan(msg.get("finish_by"), msg.get("quiet"))
+
+
 async def _dismiss(hass, m: Machine, msg):
     m.dismiss(msg["index"])
 
@@ -219,6 +232,9 @@ ws_delete_cycle = _simple("delete_cycle", {vol.Required("cycle_id"): str}, _dele
 ws_emptied = _simple("emptied", {}, _emptied)
 ws_finish = _simple("finish", {}, _finish)
 ws_dismiss = _simple("dismiss", {vol.Required("index"): int}, _dismiss)
+ws_still_running = _simple("still_running", {}, _still_running)
+ws_care_done = _simple("care_done", {vol.Required("task"): str}, _care_done)
+ws_plan = _simple("plan", {vol.Optional("finish_by"): vol.Any(None, vol.Match(r"^$|^\d{1,2}:\d{2}$")), vol.Optional("quiet"): bool}, _plan)
 ws_machine_settings = _simple("machine_settings", {
     vol.Optional("name"): str, vol.Optional(CONF_KIND): vol.In(KINDS), vol.Optional(CONF_DOOR): vol.Any(None, cv.entity_id),
     vol.Optional(CONF_ENERGY): vol.Any(None, cv.entity_id), vol.Optional(CONF_SWITCH): vol.Any(None, cv.entity_id),

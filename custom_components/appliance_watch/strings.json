@@ -58,7 +58,13 @@
         "coffee": "Coffee machine",
         "dehumidifier": "Dehumidifier",
         "freezer": "Freezer / fridge",
-        "other": "Other"
+        "other": "Other",
+        "charger": "Battery charger",
+        "slowcooker": "Slow cooker / rice cooker",
+        "kettle": "Kettle",
+        "pump": "Pump",
+        "spa": "Hot tub",
+        "aquarium": "Aquarium / pond pump"
       }
     }
   },

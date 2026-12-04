@@ -58,7 +58,13 @@
         "coffee": "Kaffemaskin",
         "dehumidifier": "Avfukter",
         "freezer": "Fryser / kjøleskap",
-        "other": "Annet"
+        "other": "Annet",
+        "charger": "Lader",
+        "slowcooker": "Slowcooker / riskoker",
+        "kettle": "Vannkoker",
+        "pump": "Pumpe",
+        "spa": "Boblebad",
+        "aquarium": "Akvarie- / dampumpe"
       }
     }
   },

@@ -58,7 +58,13 @@
         "coffee": "Kaffebryggare",
         "dehumidifier": "Avfuktare",
         "freezer": "Frys / kyl",
-        "other": "Annat"
+        "other": "Annat",
+        "charger": "Laddare",
+        "slowcooker": "Långkokare / riskokare",
+        "kettle": "Vattenkokare",
+        "pump": "Pump",
+        "spa": "Badtunna / spabad",
+        "aquarium": "Akvarie- / dammpump"
       }
     }
   },

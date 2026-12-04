@@ -2,7 +2,8 @@
 // machineSVG(kind, state, { display, uid }) -> an <svg> string; MACHINE_CSS holds the animations.
 
 export const ACCENT = { dishwasher: "#14b8a6", washer: "#3b82f6", dryer: "#f97316", washer_dryer: "#6366f1", printer: "#ec4899",
-  oven: "#ef4444", coffee: "#b45309", dehumidifier: "#0ea5e9", freezer: "#38bdf8", other: "#8b5cf6" };
+  oven: "#ef4444", coffee: "#b45309", dehumidifier: "#0ea5e9", freezer: "#38bdf8", other: "#8b5cf6",
+  charger: "#22c55e", slowcooker: "#d97706", kettle: "#f43f5e", pump: "#0284c7", spa: "#06b6d4", aquarium: "#10b981" };
 
 const body = (u, h = 232) => `
   <defs>
@@ -245,9 +246,145 @@ function freezer(u, display) {
     </g></svg>`;
 }
 
+
+function charger(u, display) {
+  return `<svg viewBox="0 0 200 244" class="aw-svg">${body(u)}
+    <defs><linearGradient id="bt${u}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1f2937"/><stop offset=".5" stop-color="#374151"/><stop offset="1" stop-color="#111827"/></linearGradient>
+      <linearGradient id="lv${u}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#16a34a"/><stop offset="1" stop-color="#4ade80"/></linearGradient>
+      <clipPath id="cell${u}"><rect x="62" y="40" width="76" height="150" rx="10"/></clipPath></defs>
+    <g class="aw-beam"><ellipse cx="100" cy="240" rx="40" ry="6" fill="url(#glow${u})"/></g>
+    <g class="aw-body">
+      <rect x="84" y="14" width="32" height="16" rx="5" fill="#4b5563"/>
+      <rect x="52" y="26" width="96" height="176" rx="20" fill="url(#bt${u})" stroke="#0b1220" stroke-width="2"/>
+      <rect x="60" y="38" width="80" height="154" rx="12" fill="#0f172a"/>
+      <g clip-path="url(#cell${u})"><g class="aw-level"><rect x="58" y="40" width="84" height="152" fill="url(#lv${u})"/>
+        <path d="M58 42 q10 -5 21 0 t21 0 t21 0 t21 0 v6 h-84z" fill="#86efac" opacity=".7"/></g></g>
+      ${[0, 1, 2].map((i) => `<line x1="62" x2="138" y1="${78 + i * 38}" y2="${78 + i * 38}" stroke="#0f172a" stroke-width="3" opacity=".55"/>`).join("")}
+      <path class="aw-bolt" d="M106 70 l-22 46 h16 l-8 40 l26 -52 h-17 z" fill="#fde047" stroke="#ca8a04" stroke-width="2" stroke-linejoin="round"/>
+      <rect x="66" y="206" width="68" height="20" rx="6" fill="#0f172a"/>
+      <text class="aw-display" x="92" y="221" text-anchor="middle">${display || ""}</text>
+      <circle class="aw-led" cx="124" cy="216" r="3.2"/>
+      <path class="aw-cable" d="M148 120 q30 0 30 40 t-20 70" fill="none" stroke="#374151" stroke-width="6" stroke-linecap="round"/>
+      <path class="aw-spark" d="M148 120 q30 0 30 40 t-20 70" fill="none" stroke="#86efac" stroke-width="3" stroke-linecap="round" stroke-dasharray="6 18"/>
+      <g transform="rotate(20 100 120)"><rect class="aw-shine" x="-60" y="10" width="30" height="220" fill="url(#sh${u})"/></g>
+    </g></svg>`;
+}
+
+function slowcooker(u, display) {
+  return `<svg viewBox="0 0 200 244" class="aw-svg">${body(u, 226)}
+    <defs><linearGradient id="pot${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7c2d12"/><stop offset="1" stop-color="#431407"/></linearGradient>
+      <linearGradient id="lid${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0f2fe" stop-opacity=".9"/><stop offset="1" stop-color="#94a3b8" stop-opacity=".55"/></linearGradient></defs>
+    <g class="aw-beam"><ellipse cx="100" cy="230" rx="44" ry="6" fill="url(#glow${u})"/></g>
+    <g class="aw-body">
+      <g class="aw-steam">${[0, 1, 2].map((i) => `<circle class="aw-puff" style="--i:${i}" cx="${82 + i * 18}" cy="70" r="7" fill="#fff"/>`).join("")}</g>
+      <path d="M24 120 h152 v58 a30 30 0 0 1 -30 30 h-92 a30 30 0 0 1 -30 -30z" fill="url(#b${u})" stroke="#cfd5dd" stroke-width="1.2"/>
+      <rect x="10" y="128" width="20" height="10" rx="5" fill="#64748b"/><rect x="170" y="128" width="20" height="10" rx="5" fill="#64748b"/>
+      <ellipse cx="100" cy="120" rx="76" ry="14" fill="url(#pot${u})"/>
+      <ellipse class="aw-stew" cx="100" cy="122" rx="66" ry="9" fill="#b45309"/>
+      ${[0, 1, 2, 3].map((i) => `<circle class="aw-simmer" style="--i:${i}" cx="${70 + i * 20}" cy="122" r="3" fill="#fbbf24"/>`).join("")}
+      <g class="aw-lid" style="transform-origin:100px 110px"><path d="M26 118 q74 -46 148 0z" fill="url(#lid${u})" stroke="#94a3b8" stroke-width="1.5"/>
+        <rect x="88" y="86" width="24" height="10" rx="5" fill="#334155"/></g>
+      <rect x="60" y="160" width="80" height="28" rx="8" fill="#0f172a"/>
+      <text class="aw-display" x="92" y="179" text-anchor="middle">${display || ""}</text>
+      <circle class="aw-led" cx="126" cy="174" r="3.2"/>
+      <g transform="rotate(20 100 120)"><rect class="aw-shine" x="-60" y="10" width="30" height="220" fill="url(#sh${u})"/></g>
+    </g></svg>`;
+}
+
+function kettle(u, display) {
+  return `<svg viewBox="0 0 200 244" class="aw-svg">${body(u)}
+    <defs><clipPath id="win${u}"><rect x="66" y="96" width="22" height="100" rx="8"/></clipPath>
+      <linearGradient id="kt${u}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e2e8f0"/><stop offset=".45" stop-color="#ffffff"/><stop offset="1" stop-color="#cbd5e1"/></linearGradient></defs>
+    <g class="aw-beam"><ellipse cx="100" cy="240" rx="40" ry="6" fill="url(#glow${u})"/></g>
+    <g class="aw-body">
+      <g class="aw-steam">${[0, 1, 2].map((i) => `<circle class="aw-puff" style="--i:${i}" cx="${40 + i * 6}" cy="${62 - i * 4}" r="7" fill="#fff"/>`).join("")}</g>
+      <path d="M48 70 l-18 -14 q-4 -3 0 -6 l26 10" fill="url(#kt${u})" stroke="#cbd5e1" stroke-width="1.5"/>
+      <path d="M56 64 q44 -26 88 0 l10 140 h-108z" fill="url(#kt${u})" stroke="#cbd5e1" stroke-width="1.5"/>
+      <path d="M144 80 q34 6 30 54 q-2 30 -24 40" fill="none" stroke="#cbd5e1" stroke-width="12" stroke-linecap="round"/>
+      <rect x="88" y="44" width="24" height="10" rx="5" fill="#94a3b8"/>
+      <rect x="64" y="94" width="26" height="104" rx="9" fill="#0f172a" opacity=".85"/>
+      <g clip-path="url(#win${u})"><rect x="60" y="120" width="34" height="80" fill="#60a5fa" opacity=".8"/>
+        ${[0, 1, 2, 3, 4].map((i) => `<circle class="aw-boil" style="--i:${i}" cx="${70 + (i % 3) * 6}" cy="190" r="${2 + (i % 2)}" fill="#e0f2fe"/>`).join("")}</g>
+      <rect x="42" y="204" width="116" height="20" rx="8" fill="#334155"/>
+      <text class="aw-display" x="110" y="219" text-anchor="middle">${display || ""}</text>
+      <circle class="aw-led" cx="62" cy="214" r="3.6"/>
+      <g transform="rotate(20 100 120)"><rect class="aw-shine" x="-60" y="10" width="30" height="220" fill="url(#sh${u})"/></g>
+    </g></svg>`;
+}
+
+function pump(u, display) {
+  return `<svg viewBox="0 0 200 244" class="aw-svg">${body(u)}
+    <defs><linearGradient id="pm${u}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0c4a6e"/><stop offset=".5" stop-color="#0369a1"/><stop offset="1" stop-color="#082f49"/></linearGradient>
+      <clipPath id="eye${u}"><circle cx="100" cy="150" r="34"/></clipPath></defs>
+    <g class="aw-beam"><ellipse cx="100" cy="240" rx="40" ry="6" fill="url(#glow${u})"/></g>
+    <g class="aw-body">
+      <rect x="6" y="138" width="40" height="24" rx="4" fill="url(#steel${u})"/><rect x="154" y="64" width="24" height="40" rx="4" fill="url(#steel${u})"/>
+      <path d="M166 64 v-50 h28" fill="none" stroke="#94a3b8" stroke-width="14"/>
+      <path class="aw-flow" d="M10 150 h40 M166 104 v-90 h28" fill="none" stroke="#38bdf8" stroke-width="5" stroke-dasharray="8 10" stroke-linecap="round"/>
+      <rect x="56" y="22" width="88" height="68" rx="14" fill="url(#pm${u})" stroke="#082f49"/>
+      ${[0, 1, 2, 3, 4].map((i) => `<rect x="${66 + i * 15}" y="30" width="7" height="52" rx="3.5" fill="#0ea5e9" opacity=".35"/>`).join("")}
+      <circle cx="100" cy="150" r="52" fill="url(#chrome${u})" stroke="#94a3b8"/>
+      <circle cx="100" cy="150" r="38" fill="#0f172a"/>
+      <g clip-path="url(#eye${u})"><g class="aw-impeller" style="transform-origin:100px 150px">
+        ${[0, 60, 120, 180, 240, 300].map((a) => `<path d="M100 150 q20 -6 30 -26 q-18 2 -30 26z" fill="#38bdf8" transform="rotate(${a} 100 150)"/>`).join("")}
+        <circle cx="100" cy="150" r="7" fill="#e0f2fe"/></g></g>
+      <rect x="62" y="206" width="76" height="22" rx="7" fill="#0f172a"/>
+      <text class="aw-display" x="92" y="222" text-anchor="middle">${display || ""}</text>
+      <circle class="aw-led" cx="124" cy="217" r="3.2"/>
+      <rect class="aw-alarm" x="50" y="16" width="100" height="216" rx="18" fill="none" stroke="#ef4444" stroke-width="5" opacity="0"/>
+    </g></svg>`;
+}
+
+function spa(u, display) {
+  return `<svg viewBox="0 0 200 244" class="aw-svg">${body(u, 214)}
+    <defs><linearGradient id="wood${u}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#92400e"/><stop offset=".5" stop-color="#b45309"/><stop offset="1" stop-color="#78350f"/></linearGradient>
+      <linearGradient id="wt${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#67e8f9"/><stop offset="1" stop-color="#0891b2"/></linearGradient>
+      <clipPath id="tub${u}"><ellipse cx="100" cy="112" rx="78" ry="24"/></clipPath></defs>
+    <g class="aw-beam"><ellipse cx="100" cy="220" rx="46" ry="6" fill="url(#glow${u})"/></g>
+    <g class="aw-body">
+      <g class="aw-steam">${[0, 1, 2, 3].map((i) => `<circle class="aw-puff" style="--i:${i}" cx="${60 + i * 26}" cy="96" r="9" fill="#fff"/>`).join("")}</g>
+      <path d="M18 112 v66 a82 26 0 0 0 164 0 v-66" fill="url(#wood${u})" stroke="#451a03"/>
+      ${[0, 1, 2, 3, 4, 5, 6].map((i) => `<line x1="${30 + i * 23}" y1="${126 + Math.abs(3 - i) * 2}" x2="${30 + i * 23}" y2="${196 + (3 - Math.abs(3 - i)) * 2}" stroke="#451a03" stroke-width="1.5" opacity=".5"/>`).join("")}
+      <ellipse cx="100" cy="112" rx="84" ry="28" fill="#e7e5e4" stroke="#a8a29e"/>
+      <ellipse cx="100" cy="112" rx="78" ry="24" fill="url(#wt${u})"/>
+      <g clip-path="url(#tub${u})"><g class="aw-ripple"><path d="M18 108 q20 -6 40 0 t40 0 t40 0 t40 0 t40 0" fill="none" stroke="#cffafe" stroke-width="3" opacity=".8"/>
+        <path d="M18 118 q20 -6 40 0 t40 0 t40 0 t40 0 t40 0" fill="none" stroke="#cffafe" stroke-width="2" opacity=".5"/></g>
+        ${[0, 1, 2, 3, 4, 5].map((i) => `<circle class="aw-jet" style="--i:${i}" cx="${48 + i * 21}" cy="124" r="${3 + (i % 2)}" fill="#ecfeff"/>`).join("")}</g>
+      <rect x="66" y="160" width="68" height="22" rx="7" fill="#0f172a"/>
+      <text class="aw-display" x="92" y="176" text-anchor="middle">${display || ""}</text>
+      <circle class="aw-led" cx="124" cy="171" r="3.2"/>
+    </g></svg>`;
+}
+
+function aquarium(u, display) {
+  const fish = (cls, y, col, s) => `<g class="${cls}"><g transform="translate(0 ${y}) scale(${s})"><path d="M0 0 q14 -10 28 0 q-14 10 -28 0z" fill="${col}"/><path d="M28 0 l10 -7 v14z" fill="${col}"/><circle cx="7" cy="-1.5" r="1.6" fill="#0f172a"/></g></g>`;
+  return `<svg viewBox="0 0 200 244" class="aw-svg">${body(u)}
+    <defs><linearGradient id="aq${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a5f3fc" stop-opacity=".9"/><stop offset="1" stop-color="#0e7490"/></linearGradient>
+      <clipPath id="tank${u}"><rect x="16" y="40" width="168" height="150" rx="6"/></clipPath></defs>
+    <g class="aw-beam"><ellipse cx="100" cy="240" rx="40" ry="6" fill="url(#glow${u})"/></g>
+    <g class="aw-body">
+      <rect x="12" y="24" width="176" height="18" rx="5" fill="#334155"/>
+      <rect x="16" y="40" width="168" height="150" rx="6" fill="url(#aq${u})" stroke="#cbd5e1" stroke-width="3"/>
+      <g clip-path="url(#tank${u})">
+        <path d="M16 180 q30 -10 60 0 t60 0 t60 0 v20 h-180z" fill="#d6b88a"/>
+        <path class="aw-weed" d="M40 182 q-8 -24 4 -48 q-10 26 2 48" fill="#16a34a" style="transform-origin:42px 182px"/>
+        <path class="aw-weed" d="M150 182 q8 -30 -4 -60 q12 30 0 60" fill="#22c55e" style="transform-origin:150px 182px"/>
+        ${fish("aw-fish", 90, "#f97316", 1)}${fish("aw-fish aw-fish2", 130, "#facc15", .8)}
+        <rect x="160" y="60" width="14" height="110" rx="6" fill="#475569" opacity=".85"/>
+        ${[0, 1, 2, 3].map((i) => `<circle class="aw-air" style="--i:${i}" cx="${167 + (i % 2) * 3}" cy="160" r="${2.5 + (i % 2)}" fill="#ecfeff"/>`).join("")}
+      </g>
+      <rect x="20" y="194" width="160" height="34" rx="8" fill="#1e293b"/>
+      <rect x="64" y="200" width="72" height="22" rx="6" fill="#0f172a"/>
+      <text class="aw-display" x="92" y="216" text-anchor="middle">${display || ""}</text>
+      <circle class="aw-led" cx="124" cy="211" r="3.2"/>
+      <rect class="aw-alarm" x="12" y="22" width="176" height="208" rx="10" fill="none" stroke="#ef4444" stroke-width="5" opacity="0"/>
+    </g></svg>`;
+}
+
 export function machineSVG(kind, state, opts = {}) {
   const u = opts.uid || Math.random().toString(36).slice(2, 8);
-  const ART = { dishwasher, printer, oven, coffee, dehumidifier, freezer, washer_dryer: washerDryer };
+  const ART = { dishwasher, printer, oven, coffee, dehumidifier, freezer, washer_dryer: washerDryer, charger, slowcooker, kettle,
+    pump, spa, aquarium };
   const draw = ART[kind] ? ART[kind](u, opts.display) : kind === "washer" ? washer(u, opts.display, false)
     : kind === "dryer" ? washer(u, opts.display, true) : other(u, opts.display);
   const check = state === "finished"
@@ -370,49 +507,85 @@ export const MACHINE_CSS = `
   .aw-alert .aw-display { fill:#fca5a5; }
   .aw-warn::after { box-shadow:0 0 0 0 rgba(239,68,68,.6); animation:aw-ring-red 1.8s 0s ease-out infinite; }
   @keyframes aw-ring-red { 0% { box-shadow:0 0 0 0 rgba(239,68,68,.55); } 100% { box-shadow:0 0 0 14px rgba(239,68,68,0); } }
+  /* chargers, cookers, kettles, pumps, hot tubs, aquariums */
+  .aw-level, .aw-bolt, .aw-lid, .aw-simmer, .aw-boil, .aw-impeller, .aw-ripple, .aw-jet, .aw-fish, .aw-weed, .aw-air { transform-box:view-box; }
+  .aw-level { transform:translateY(118px); }
+  .aw-charger.aw-running .aw-level, .aw-charger.aw-finishing .aw-level { animation:aw-charge 14s ease-in-out infinite; }
+  .aw-charger.aw-finished .aw-level { transform:translateY(0); }
+  .aw-bolt { opacity:.25; } .aw-charger.aw-running .aw-bolt { opacity:1; animation:aw-blink 1.4s ease-in-out infinite; }
+  .aw-charger.aw-finished .aw-bolt { opacity:1; fill:#bbf7d0; }
+  .aw-spark { opacity:0; } .aw-charger.aw-running .aw-spark { opacity:1; animation:aw-pour .6s linear infinite; }
+  .aw-charger.aw-running .aw-display { fill:#86efac; }
+  @keyframes aw-charge { 0% { transform:translateY(118px); } 100% { transform:translateY(8px); } }
+  .aw-slowcooker.aw-running .aw-lid { animation:aw-rattle 3.2s ease-in-out infinite; }
+  .aw-simmer { opacity:0; } .aw-slowcooker.aw-running .aw-simmer { animation:aw-bubble 2.4s ease-in infinite; animation-delay:calc(var(--i) * .6s); }
+  .aw-slowcooker.aw-running .aw-puff, .aw-slowcooker.aw-finished .aw-puff, .aw-kettle.aw-finished .aw-puff, .aw-kettle.aw-finishing .aw-puff,
+  .aw-spa.aw-finished .aw-puff, .aw-spa.aw-running .aw-puff { animation:aw-steam 4s ease-out infinite; animation-delay:calc(var(--i) * 1s); }
+  .aw-slowcooker.aw-running .aw-display { fill:#fcd34d; }
+  @keyframes aw-rattle { 0%,86%,100% { transform:translateY(0) rotate(0); } 90% { transform:translateY(-2px) rotate(-1.2deg); } 94% { transform:translateY(-1px) rotate(1deg); } }
+  .aw-boil { opacity:0; } .aw-kettle.aw-running .aw-boil { animation:aw-boilup 1.1s ease-in infinite; animation-delay:calc(var(--i) * .22s); }
+  .aw-kettle.aw-running .aw-body { animation:aw-shake .4s linear infinite; }
+  .aw-kettle.aw-running .aw-led { fill:#3b82f6; }
+  .aw-kettle.aw-running .aw-display { fill:#fda4af; }
+  @keyframes aw-boilup { 0% { transform:translateY(0); opacity:0; } 20% { opacity:1; } 100% { transform:translateY(-68px); opacity:0; } }
+  .aw-pump.aw-running .aw-impeller, .aw-aquarium.aw-running .aw-impeller { animation:aw-spin .7s linear infinite; }
+  .aw-flow { opacity:0; } .aw-pump.aw-running .aw-flow { opacity:1; animation:aw-pour .45s linear infinite; }
+  .aw-pump.aw-alert .aw-alarm, .aw-aquarium.aw-alert .aw-alarm { animation:aw-blink 1.1s ease-in-out infinite; opacity:1; }
+  .aw-pump.aw-running .aw-display { fill:#7dd3fc; }
+  .aw-spa .aw-ripple { animation:aw-wave 6s linear infinite; }
+  .aw-jet { opacity:0; } .aw-spa.aw-running .aw-jet { animation:aw-bubble 1.6s ease-in infinite; animation-delay:calc(var(--i) * .27s); }
+  .aw-spa.aw-finished .aw-display, .aw-spa.aw-running .aw-display { fill:#67e8f9; }
+  .aw-fish { animation:aw-swim 9s ease-in-out infinite; } .aw-fish2 { animation-duration:12s; animation-delay:-4s; }
+  .aw-weed { animation:aw-sway 4s ease-in-out infinite; }
+  .aw-air { opacity:0; } .aw-aquarium:not(.aw-alert) .aw-air { animation:aw-airup 2.6s ease-in infinite; animation-delay:calc(var(--i) * .65s); }
+  .aw-aquarium.aw-alert .aw-fish { animation:none; transform:translateX(60px); opacity:.6; }
+  .aw-aquarium .aw-display { fill:#6ee7b7; } .aw-aquarium.aw-alert .aw-display { fill:#fca5a5; }
+  @keyframes aw-swim { 0%,100% { transform:translate(30px,0); } 50% { transform:translate(116px,-6px); } }
+  @keyframes aw-sway { 0%,100% { transform:rotate(-4deg); } 50% { transform:rotate(4deg); } }
+  @keyframes aw-airup { 0% { transform:translateY(0); opacity:0; } 15% { opacity:.9; } 100% { transform:translateY(-110px); opacity:0; } }
   @media (prefers-reduced-motion: reduce) { .aw-machine * { animation:none !important; } }
 `;
 
 // Words and helpers both views use.
 export const TEXTS = {
   en: {
-    savedOne: "saved", watchOk: "All is well", alerts: { stopped: "Hasn't run for hours – check it", nonstop: "Runs without a break – door open?", lost: "No reading – power or plug?", tank: "Stopped – the tank is probably full" }, kinds: { washer_dryer: "Washer-dryer", printer: "3D printer", oven: "Airfryer / oven", coffee: "Coffee machine", dehumidifier: "Dehumidifier", freezer: "Freezer", dishwasher: "Dishwasher", washer: "Washing machine", dryer: "Dryer", other: "Appliance" },
+    warm: "Warm and ready", savedOne: "saved", watchOk: "All is well", alerts: { stopped: "Hasn't run for hours – check it", nonstop: "Runs without a break – door open?", lost: "No reading – power or plug?", tank: "Stopped – the tank is probably full" , often: "Starts unusually often – a leak?", more: "Runs more than usual – check the door seal" , stopped_aquarium: "The pump has stopped – check it now", stopped_pump: "Has stopped – check it", nonstop_pump: "Runs without stopping – stuck?" }, kinds: { washer_dryer: "Washer-dryer", printer: "3D printer", oven: "Airfryer / oven", coffee: "Coffee machine", dehumidifier: "Dehumidifier", freezer: "Freezer", dishwasher: "Dishwasher", washer: "Washing machine", dryer: "Dryer", other: "Appliance" , charger: "Battery charger", slowcooker: "Slow cooker / rice cooker", kettle: "Kettle", pump: "Pump", spa: "Hot tub", aquarium: "Aquarium / pond pump" },
     states: { alert: "Needs attention", off: "Ready", running: "Running", finishing: "Nearly done", finished: "Done" },
     doneAt: "done", left: "left", unknownTime: "Learning the programme…", emptied: "Emptied", waiting: "Waiting to be emptied",
     since: "since", cheap: "Cheapest start", save: "save", now: "Now", program: "Program", noMachines: "No machines yet",
   },
   da: {
-    savedOne: "sparede", watchOk: "Alt er i orden", alerts: { stopped: "Har ikke kørt i timevis – tjek den", nonstop: "Kører uden pause – står døren åben?", lost: "Ingen måling – strøm eller stik?", tank: "Stoppet – tanken er nok fuld" }, kinds: { washer_dryer: "Vaske-tørremaskine", printer: "3D-printer", oven: "Airfryer / ovn", coffee: "Kaffemaskine", dehumidifier: "Affugter", freezer: "Fryser", dishwasher: "Opvaskemaskine", washer: "Vaskemaskine", dryer: "Tørretumbler", other: "Maskine" },
+    warm: "Varmt og klar", savedOne: "sparede", watchOk: "Alt er i orden", alerts: { stopped: "Har ikke kørt i timevis – tjek den", nonstop: "Kører uden pause – står døren åben?", lost: "Ingen måling – strøm eller stik?", tank: "Stoppet – tanken er nok fuld" , often: "Starter usædvanligt tit – en utæthed?", more: "Kører mere end normalt – tjek tætningslisten" , stopped_aquarium: "Pumpen er stoppet – tjek den nu", stopped_pump: "Er stoppet – tjek den", nonstop_pump: "Kører uden stop – sidder den fast?" }, kinds: { washer_dryer: "Vaske-tørremaskine", printer: "3D-printer", oven: "Airfryer / ovn", coffee: "Kaffemaskine", dehumidifier: "Affugter", freezer: "Fryser", dishwasher: "Opvaskemaskine", washer: "Vaskemaskine", dryer: "Tørretumbler", other: "Maskine" , charger: "Oplader", slowcooker: "Slowcooker / riskoger", kettle: "Elkedel", pump: "Pumpe", spa: "Boblebad", aquarium: "Akvarie- / dampumpe" },
     states: { alert: "Kræver opmærksomhed", off: "Klar", running: "Kører", finishing: "Næsten færdig", finished: "Færdig" },
     doneAt: "færdig", left: "tilbage", unknownTime: "Lærer programmet…", emptied: "Tømt", waiting: "Venter på at blive tømt",
     since: "siden", cheap: "Billigst at starte", save: "spar", now: "Nu", program: "Program", noMachines: "Ingen maskiner endnu",
   },
   de: {
-    savedOne: "gespart", watchOk: "Alles in Ordnung", alerts: { stopped: "Läuft seit Stunden nicht – bitte prüfen", nonstop: "Läuft ohne Pause – Tür offen?", lost: "Keine Messung – Strom oder Stecker?", tank: "Angehalten – der Tank ist wohl voll" }, kinds: { washer_dryer: "Waschtrockner", printer: "3D-Drucker", oven: "Heißluftfritteuse / Ofen", coffee: "Kaffeemaschine", dehumidifier: "Luftentfeuchter", freezer: "Gefrierschrank", dishwasher: "Geschirrspüler", washer: "Waschmaschine", dryer: "Trockner", other: "Gerät" },
+    warm: "Warm und bereit", savedOne: "gespart", watchOk: "Alles in Ordnung", alerts: { stopped: "Läuft seit Stunden nicht – bitte prüfen", nonstop: "Läuft ohne Pause – Tür offen?", lost: "Keine Messung – Strom oder Stecker?", tank: "Angehalten – der Tank ist wohl voll" , often: "Startet ungewöhnlich oft – ein Leck?", more: "Läuft mehr als sonst – Türdichtung prüfen" , stopped_aquarium: "Die Pumpe steht – jetzt prüfen", stopped_pump: "Steht still – bitte prüfen", nonstop_pump: "Läuft ohne Pause – klemmt sie?" }, kinds: { washer_dryer: "Waschtrockner", printer: "3D-Drucker", oven: "Heißluftfritteuse / Ofen", coffee: "Kaffeemaschine", dehumidifier: "Luftentfeuchter", freezer: "Gefrierschrank", dishwasher: "Geschirrspüler", washer: "Waschmaschine", dryer: "Trockner", other: "Gerät" , charger: "Ladegerät", slowcooker: "Schongarer / Reiskocher", kettle: "Wasserkocher", pump: "Pumpe", spa: "Whirlpool", aquarium: "Aquarium- / Teichpumpe" },
     states: { alert: "Braucht Aufmerksamkeit", off: "Bereit", running: "Läuft", finishing: "Fast fertig", finished: "Fertig" },
     doneAt: "fertig um", left: "übrig", unknownTime: "Lernt das Programm…", emptied: "Ausgeräumt", waiting: "Wartet aufs Ausräumen",
     since: "seit", cheap: "Günstigster Start", save: "spart", now: "Jetzt", program: "Programm", noMachines: "Noch keine Geräte",
   },
   sv: {
-    savedOne: "sparade", watchOk: "Allt är bra", alerts: { stopped: "Har inte gått på timmar – kolla den", nonstop: "Går utan paus – står dörren öppen?", lost: "Ingen mätning – ström eller kontakt?", tank: "Stannat – tanken är nog full" }, kinds: { washer_dryer: "Kombimaskin", printer: "3D-skrivare", oven: "Airfryer / ugn", coffee: "Kaffebryggare", dehumidifier: "Avfuktare", freezer: "Frys", dishwasher: "Diskmaskin", washer: "Tvättmaskin", dryer: "Torktumlare", other: "Maskin" },
+    warm: "Varmt och klart", savedOne: "sparade", watchOk: "Allt är bra", alerts: { stopped: "Har inte gått på timmar – kolla den", nonstop: "Går utan paus – står dörren öppen?", lost: "Ingen mätning – ström eller kontakt?", tank: "Stannat – tanken är nog full" , often: "Startar ovanligt ofta – ett läckage?", more: "Går mer än vanligt – kolla dörrlisten" , stopped_aquarium: "Pumpen har stannat – kolla den nu", stopped_pump: "Har stannat – kolla den", nonstop_pump: "Går utan paus – har den fastnat?" }, kinds: { washer_dryer: "Kombimaskin", printer: "3D-skrivare", oven: "Airfryer / ugn", coffee: "Kaffebryggare", dehumidifier: "Avfuktare", freezer: "Frys", dishwasher: "Diskmaskin", washer: "Tvättmaskin", dryer: "Torktumlare", other: "Maskin" , charger: "Laddare", slowcooker: "Långkokare / riskokare", kettle: "Vattenkokare", pump: "Pump", spa: "Badtunna / spabad", aquarium: "Akvarie- / dammpump" },
     states: { alert: "Behöver ses över", off: "Redo", running: "Kör", finishing: "Nästan klar", finished: "Klar" },
     doneAt: "klar", left: "kvar", unknownTime: "Lär sig programmet…", emptied: "Tömd", waiting: "Väntar på att tömmas",
     since: "sedan", cheap: "Billigast att starta", save: "spara", now: "Nu", program: "Program", noMachines: "Inga maskiner än",
   },
   nb: {
-    savedOne: "sparte", watchOk: "Alt er i orden", alerts: { stopped: "Har ikke gått på timevis – sjekk den", nonstop: "Går uten pause – står døren åpen?", lost: "Ingen måling – strøm eller kontakt?", tank: "Stoppet – tanken er nok full" }, kinds: { washer_dryer: "Vaske-tørkemaskin", printer: "3D-printer", oven: "Airfryer / stekeovn", coffee: "Kaffemaskin", dehumidifier: "Avfukter", freezer: "Fryser", dishwasher: "Oppvaskmaskin", washer: "Vaskemaskin", dryer: "Tørketrommel", other: "Maskin" },
+    warm: "Varmt og klart", savedOne: "sparte", watchOk: "Alt er i orden", alerts: { stopped: "Har ikke gått på timevis – sjekk den", nonstop: "Går uten pause – står døren åpen?", lost: "Ingen måling – strøm eller kontakt?", tank: "Stoppet – tanken er nok full" , often: "Starter uvanlig ofte – en lekkasje?", more: "Går mer enn vanlig – sjekk tetningslisten" , stopped_aquarium: "Pumpen har stoppet – sjekk den nå", stopped_pump: "Har stoppet – sjekk den", nonstop_pump: "Går uten stopp – sitter den fast?" }, kinds: { washer_dryer: "Vaske-tørkemaskin", printer: "3D-printer", oven: "Airfryer / stekeovn", coffee: "Kaffemaskin", dehumidifier: "Avfukter", freezer: "Fryser", dishwasher: "Oppvaskmaskin", washer: "Vaskemaskin", dryer: "Tørketrommel", other: "Maskin" , charger: "Lader", slowcooker: "Slowcooker / riskoker", kettle: "Vannkoker", pump: "Pumpe", spa: "Boblebad", aquarium: "Akvarie- / dampumpe" },
     states: { alert: "Trenger tilsyn", off: "Klar", running: "Går", finishing: "Nesten ferdig", finished: "Ferdig" },
     doneAt: "ferdig", left: "igjen", unknownTime: "Lærer programmet…", emptied: "Tømt", waiting: "Venter på å bli tømt",
     since: "siden", cheap: "Billigst å starte", save: "spar", now: "Nå", program: "Program", noMachines: "Ingen maskiner ennå",
   },
   nl: {
-    savedOne: "bespaard", watchOk: "Alles in orde", alerts: { stopped: "Draait al uren niet – kijk ernaar", nonstop: "Draait zonder pauze – deur open?", lost: "Geen meting – stroom of stekker?", tank: "Gestopt – de tank is waarschijnlijk vol" }, kinds: { washer_dryer: "Was-droogcombinatie", printer: "3D-printer", oven: "Airfryer / oven", coffee: "Koffiezetapparaat", dehumidifier: "Ontvochtiger", freezer: "Vriezer", dishwasher: "Vaatwasser", washer: "Wasmachine", dryer: "Droger", other: "Apparaat" },
+    warm: "Warm en klaar", savedOne: "bespaard", watchOk: "Alles in orde", alerts: { stopped: "Draait al uren niet – kijk ernaar", nonstop: "Draait zonder pauze – deur open?", lost: "Geen meting – stroom of stekker?", tank: "Gestopt – de tank is waarschijnlijk vol" , often: "Start ongewoon vaak – een lek?", more: "Draait meer dan normaal – controleer de deurrubber" , stopped_aquarium: "De pomp is gestopt – kijk er nu naar", stopped_pump: "Is gestopt – kijk ernaar", nonstop_pump: "Draait zonder stoppen – zit hij vast?" }, kinds: { washer_dryer: "Was-droogcombinatie", printer: "3D-printer", oven: "Airfryer / oven", coffee: "Koffiezetapparaat", dehumidifier: "Ontvochtiger", freezer: "Vriezer", dishwasher: "Vaatwasser", washer: "Wasmachine", dryer: "Droger", other: "Apparaat" , charger: "Oplader", slowcooker: "Slowcooker / rijstkoker", kettle: "Waterkoker", pump: "Pomp", spa: "Bubbelbad", aquarium: "Aquarium- / vijverpomp" },
     states: { alert: "Vraagt aandacht", off: "Klaar", running: "Bezig", finishing: "Bijna klaar", finished: "Klaar" },
     doneAt: "klaar om", left: "te gaan", unknownTime: "Leert het programma…", emptied: "Uitgeruimd", waiting: "Wacht om uitgeruimd te worden",
     since: "sinds", cheap: "Goedkoopst om te starten", save: "bespaar", now: "Nu", program: "Programma", noMachines: "Nog geen apparaten",
   },
   fr: {
-    savedOne: "économisé", watchOk: "Tout va bien", alerts: { stopped: "Ne tourne plus depuis des heures – vérifiez", nonstop: "Tourne sans arrêt – porte ouverte ?", lost: "Plus de mesure – courant ou prise ?", tank: "Arrêté – le réservoir est sans doute plein" }, kinds: { washer_dryer: "Lavante-séchante", printer: "Imprimante 3D", oven: "Air fryer / four", coffee: "Machine à café", dehumidifier: "Déshumidificateur", freezer: "Congélateur", dishwasher: "Lave-vaisselle", washer: "Lave-linge", dryer: "Sèche-linge", other: "Appareil" },
+    warm: "Chaud et prêt", savedOne: "économisé", watchOk: "Tout va bien", alerts: { stopped: "Ne tourne plus depuis des heures – vérifiez", nonstop: "Tourne sans arrêt – porte ouverte ?", lost: "Plus de mesure – courant ou prise ?", tank: "Arrêté – le réservoir est sans doute plein" , often: "Démarre anormalement souvent – une fuite ?", more: "Tourne plus que d’habitude – vérifiez le joint" , stopped_aquarium: "La pompe s’est arrêtée – vérifiez maintenant", stopped_pump: "S’est arrêtée – vérifiez", nonstop_pump: "Tourne sans arrêt – bloquée ?" }, kinds: { washer_dryer: "Lavante-séchante", printer: "Imprimante 3D", oven: "Air fryer / four", coffee: "Machine à café", dehumidifier: "Déshumidificateur", freezer: "Congélateur", dishwasher: "Lave-vaisselle", washer: "Lave-linge", dryer: "Sèche-linge", other: "Appareil" , charger: "Chargeur", slowcooker: "Mijoteuse / cuiseur à riz", kettle: "Bouilloire", pump: "Pompe", spa: "Spa", aquarium: "Pompe d’aquarium / de bassin" },
     states: { alert: "Demande attention", off: "Prêt", running: "En marche", finishing: "Presque fini", finished: "Terminé" },
     doneAt: "terminé à", left: "restant", unknownTime: "Apprend le programme…", emptied: "Vidé", waiting: "Attend d'être vidé",
     since: "depuis", cheap: "Départ le moins cher", save: "économie", now: "Maintenant", program: "Programme", noMachines: "Pas encore d'appareils",
@@ -452,7 +625,8 @@ export function dur(seconds, L = "en") {
 
 // A machine that runs all the time (freezer, dehumidifier): watched for trouble, no programmes.
 export function watchText(m, w) {
-  if (m.state === "alert") return { main: `<b>${w.states.alert}</b>`, sub: w.alerts[m.alert] || "" };
+  if (m.state === "alert") return { main: `<b>${w.states.alert}</b>`, sub: w.alerts[`${m.alert}_${m.kind}`] || w.alerts[m.alert] || "" };
+  if (m.state === "finished") return { main: `<b>${w.warm}</b>`, sub: m.power != null ? `⚡ ${Math.round(m.power)} W` : "" };  // a hot tub, warm
   return { main: w.watchOk, sub: m.power != null ? `⚡ ${Math.round(m.power)} W` : "" };
 }
 

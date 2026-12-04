@@ -58,7 +58,13 @@
         "coffee": "Koffiezetapparaat",
         "dehumidifier": "Ontvochtiger",
         "freezer": "Vriezer / koelkast",
-        "other": "Anders"
+        "other": "Anders",
+        "charger": "Oplader",
+        "slowcooker": "Slowcooker / rijstkoker",
+        "kettle": "Waterkoker",
+        "pump": "Pomp",
+        "spa": "Bubbelbad",
+        "aquarium": "Aquarium- / vijverpomp"
       }
     }
   },

@@ -58,7 +58,13 @@
         "coffee": "Kaffeemaschine",
         "dehumidifier": "Luftentfeuchter",
         "freezer": "Gefrierschrank / Kühlschrank",
-        "other": "Anderes"
+        "other": "Anderes",
+        "charger": "Ladegerät",
+        "slowcooker": "Schongarer / Reiskocher",
+        "kettle": "Wasserkocher",
+        "pump": "Pumpe",
+        "spa": "Whirlpool",
+        "aquarium": "Aquarium- / Teichpumpe"
       }
     }
   },

@@ -290,6 +290,38 @@ const T = {
   },
 };
 
+// Added with care, the honest finish time, the cheapest start's limits, stats and the new machines - all 7 languages.
+const PX = {
+  en: { still: "Not done yet", between: "done between {a} and {b}", guess: "probably", phases: { paused: "Paused", drying: "Drying", longer: "Taking longer than usual" },
+    care: "Care", careDone: "Done", careLeft: "in {n}", careNow: "due now", careTasks: { drum: "Drum clean", lint: "Lint filter and condenser", filter: "Rinse the filter", clean: "Machine clean", descale: "Descale", service: "Maintenance" },
+    plan: "Cheapest start", finishBy: "Done by", any: "Any time", quietRun: "Not in the quiet hours", noCheap: "No cheaper time in the next 24 hours.", startAt: "Start {t} – save {x}",
+    stats: "How much it's used", perWeek: "per week", perMonth: "per month", temps: "Wash temperatures", cold: "cold" },
+  da: { still: "Ikke færdig endnu", between: "færdig mellem {a} og {b}", guess: "formentlig", phases: { paused: "Holder pause", drying: "Tørrer", longer: "Tager længere end normalt" },
+    care: "Pleje", careDone: "Udført", careLeft: "om {n}", careNow: "skal gøres nu", careTasks: { drum: "Tromlerens", lint: "Fnugfilter og kondensator", filter: "Skyl filteret", clean: "Maskinrens", descale: "Afkalkning", service: "Vedligehold" },
+    plan: "Billigste start", finishBy: "Færdig senest", any: "Når som helst", quietRun: "Ikke i de stille timer", noCheap: "Ingen billigere tid de næste 24 timer.", startAt: "Start {t} – spar {x}",
+    stats: "Hvor meget den bruges", perWeek: "om ugen", perMonth: "om måneden", temps: "Vasketemperaturer", cold: "kold" },
+  de: { still: "Noch nicht fertig", between: "fertig zwischen {a} und {b}", guess: "wohl", phases: { paused: "Macht Pause", drying: "Trocknet", longer: "Dauert länger als sonst" },
+    care: "Pflege", careDone: "Erledigt", careLeft: "in {n}", careNow: "jetzt fällig", careTasks: { drum: "Trommelreinigung", lint: "Flusensieb und Kondensator", filter: "Sieb ausspülen", clean: "Maschinenreinigung", descale: "Entkalken", service: "Wartung" },
+    plan: "Günstigster Start", finishBy: "Fertig bis", any: "Egal wann", quietRun: "Nicht in den Ruhestunden", noCheap: "Keine günstigere Zeit in den nächsten 24 Stunden.", startAt: "Start {t} – spart {x}",
+    stats: "Wie viel es läuft", perWeek: "pro Woche", perMonth: "pro Monat", temps: "Waschtemperaturen", cold: "kalt" },
+  sv: { still: "Inte klar än", between: "klar mellan {a} och {b}", guess: "troligen", phases: { paused: "Pausar", drying: "Torkar", longer: "Tar längre tid än vanligt" },
+    care: "Skötsel", careDone: "Klart", careLeft: "om {n}", careNow: "dags nu", careTasks: { drum: "Trumrengöring", lint: "Luddfilter och kondensor", filter: "Skölj filtret", clean: "Maskinrengöring", descale: "Avkalkning", service: "Underhåll" },
+    plan: "Billigaste start", finishBy: "Klar senast", any: "När som helst", quietRun: "Inte under de tysta timmarna", noCheap: "Ingen billigare tid de närmaste 24 timmarna.", startAt: "Starta {t} – spara {x}",
+    stats: "Hur mycket den används", perWeek: "per vecka", perMonth: "per månad", temps: "Tvättemperaturer", cold: "kall" },
+  nb: { still: "Ikke ferdig ennå", between: "ferdig mellom {a} og {b}", guess: "trolig", phases: { paused: "Tar pause", drying: "Tørker", longer: "Tar lengre tid enn vanlig" },
+    care: "Stell", careDone: "Utført", careLeft: "om {n}", careNow: "skal gjøres nå", careTasks: { drum: "Trommelrens", lint: "Lofilter og kondensator", filter: "Skyll filteret", clean: "Maskinrens", descale: "Avkalking", service: "Vedlikehold" },
+    plan: "Billigste start", finishBy: "Ferdig senest", any: "Når som helst", quietRun: "Ikke i de stille timene", noCheap: "Ingen billigere tid de neste 24 timene.", startAt: "Start {t} – spar {x}",
+    stats: "Hvor mye den brukes", perWeek: "per uke", perMonth: "per måned", temps: "Vasketemperaturer", cold: "kald" },
+  nl: { still: "Nog niet klaar", between: "klaar tussen {a} en {b}", guess: "waarschijnlijk", phases: { paused: "Pauzeert", drying: "Droogt", longer: "Duurt langer dan normaal" },
+    care: "Onderhoud", careDone: "Gedaan", careLeft: "over {n}", careNow: "nu nodig", careTasks: { drum: "Trommelreiniging", lint: "Pluizenfilter en condensor", filter: "Filter spoelen", clean: "Machinereiniging", descale: "Ontkalken", service: "Onderhoud" },
+    plan: "Goedkoopste start", finishBy: "Klaar voor", any: "Maakt niet uit", quietRun: "Niet in de stille uren", noCheap: "Geen goedkoper moment in de komende 24 uur.", startAt: "Start {t} – bespaar {x}",
+    stats: "Hoeveel hij draait", perWeek: "per week", perMonth: "per maand", temps: "Wastemperaturen", cold: "koud" },
+  fr: { still: "Pas encore fini", between: "fini entre {a} et {b}", guess: "probablement", phases: { paused: "En pause", drying: "Séchage", longer: "Plus long que d’habitude" },
+    care: "Entretien", careDone: "Fait", careLeft: "dans {n}", careNow: "à faire", careTasks: { drum: "Nettoyage du tambour", lint: "Filtre à peluches et condenseur", filter: "Rincer le filtre", clean: "Nettoyage de la machine", descale: "Détartrage", service: "Maintenance" },
+    plan: "Départ le moins cher", finishBy: "Fini avant", any: "N’importe quand", quietRun: "Pas pendant les heures calmes", noCheap: "Pas de moment moins cher dans les 24 heures.", startAt: "Départ {t} – économie {x}",
+    stats: "Utilisation", perWeek: "par semaine", perMonth: "par mois", temps: "Températures de lavage", cold: "froid" },
+};
+
 class ApplianceWatchPanel extends HTMLElement {
   constructor() {
     super();
@@ -309,21 +341,34 @@ class ApplianceWatchPanel extends HTMLElement {
   get L() { return lang(this._hass); }
   get t() { return T[this.L]; }
   get w() { return TEXTS[this.L]; }
+  get px() { return PX[this.L] || PX.en; }
 
   async _connect() {
     this._unsub?.();
     this._unsub = null;
     clearInterval(this._timer);
-    const r = await this._ws({ type: "appliance_watch/machines" });
-    Object.assign(this, { _machines: r.machines, _admin: r.admin, _found: r.found, _hasPrice: r.has_price, _hasAi: r.has_ai });
-    this._render();
-    this._unsub = await this._hass.connection.subscribeMessage((m) => this._live(m.machines), { type: "appliance_watch/subscribe" });
-    this._timer = setInterval(() => this._view === "list" && this._patchList(), 30000);
+    clearTimeout(this._retry);
+    const gen = (this._gen = (this._gen || 0) + 1);  // a newer connect (or leaving the page) makes this one stand down
+    try {
+      const r = await this._ws({ type: "appliance_watch/machines" });
+      if (gen !== this._gen || !this.isConnected) return;
+      Object.assign(this, { _machines: r.machines, _admin: r.admin, _found: r.found, _hasPrice: r.has_price, _hasAi: r.has_ai });
+      this._render();
+      const unsub = await this._hass.connection.subscribeMessage((m) => this._live(m.machines), { type: "appliance_watch/subscribe" });
+      if (gen !== this._gen || !this.isConnected) { unsub(); return; }  // left meanwhile: no subscription left behind
+      this._unsub = unsub;
+      this._timer = setInterval(() => this._view === "list" && this._patchList(), 30000);
+    } catch (err) {
+      // Home Assistant restarting, or the integration still starting: try again in a moment instead of hanging.
+      if (gen === this._gen && this.isConnected) this._retry = setTimeout(() => this._connect(), 5000);
+    }
   }
   disconnectedCallback() {
+    this._gen = (this._gen || 0) + 1;
     this._unsub?.();
     this._unsub = null;
     clearInterval(this._timer);
+    clearTimeout(this._retry);
     this._hass && (this._reconnect = true);
   }
   connectedCallback() {
@@ -583,10 +628,13 @@ class ApplianceWatchPanel extends HTMLElement {
         ${active ? this._ring(m) : ""}</div>
       <div class="info"><div class="state">${w.states[m.state]}</div><div class="main xl" id="main">${s.main}</div>
         <div class="sub" id="sub">${esc(s.sub)}</div>
-        <div class="chips">${active ? `<span class="chip prog">${esc(m.program || w.unknownTime)}</span>` : ""}
+        <div class="chips">${active ? `<span class="chip prog">${m.tentative ? this.px.guess + " " : ""}${esc(m.program || w.unknownTime)}</span>` : ""}
           ${active && m.live_cost != null ? `<span class="chip" id="cost">${money(m.live_cost, m.currency)} ${t.sinceStart}</span>` : ""}
           ${active ? `<span class="chip" id="watt">⚡ ${Math.round(m.power || 0)} ${t.watts}</span>` : ""}</div>
-        <div class="actions">${m.state === "finished" ? `<button class="primary" data-act="emptied" data-id="${m.entry_id}">✓ ${w.emptied}</button>` : ""}
+        ${active && (m.phase || m.finish_range) ? `<div class="chips">${m.phase ? `<span class="chip">${esc(this.px.phases[m.phase] || m.phase)}</span>` : ""}
+          ${m.finish_range ? `<span class="chip">${this.px.between.replace("{a}", clock(m.finish_range[0])).replace("{b}", clock(m.finish_range[1]))}</span>` : ""}</div>` : ""}
+        <div class="actions">${m.state === "finished" && !m.watched ? `<button class="primary" data-act="emptied" data-id="${m.entry_id}">✓ ${w.emptied}</button>
+          <button class="ghost" data-act="still" data-id="${m.entry_id}">${this.px.still}</button>` : ""}
           ${active ? `<button class="ghost" data-act="finish" data-id="${m.entry_id}">${t.finishNow}</button>` : ""}</div>
       </div></div>`;
     if (!f) return `${this._bar(esc(m.name), true)}<main>${head}<div class="empty">…</div></main>`;
@@ -597,8 +645,44 @@ class ApplianceWatchPanel extends HTMLElement {
        <button class="ghost sm" data-act="dismiss" data-i="${i}">${t.dismiss}</button></div><div class="explain" data-for="${x.cycle}"></div>`).join("")}</section>` : "";
     const month = f.month?.count ? `<div class="stats"><div><b>${f.month.count}</b><span>${t.cycles}</span></div><div><b>${num(f.month.kwh, this.L, 1)}</b><span>kWh</span></div>
       ${f.month.cost != null ? `<div><b>${money(f.month.cost, m.currency)}</b><span>${t.month.toLowerCase()}</span></div>` : ""}</div>` : "";
-    return `${this._bar(esc(m.name), true)}<main>${head}${month}${live}${ask}${findings}
-      ${this._programs(f, m)}${this._history(f, m)}${this._admin ? this._machineSettings(m) : ""}</main>`;
+    return `${this._bar(esc(m.name), true)}<main>${head}${month}${live}${ask}${findings}${this._care(f, m)}${this._plan(f, m)}
+      ${m.watched ? "" : this._programs(f, m) + this._history(f, m)}${this._stats(f, m)}${this._admin ? this._machineSettings(m) : ""}</main>`;
+  }
+
+  _care(f, m) {
+    const x = this.px, items = f.care || [];
+    if (!items.length) return "";
+    return `<section class="card"><h3>🧽 ${x.care}</h3>${items.map((c) => `<div class="row"><span><b>${esc(x.careTasks[c.task] || c.task)}</b>
+      <span class="muted"> · ${c.due ? `<b style="color:#ef4444">${x.careNow}</b>` : x.careLeft.replace("{n}", c.left)}</span></span>
+      <button class="${c.due ? "primary" : "ghost"} sm" data-act="care" data-task="${c.task}">${x.careDone}</button></div>`).join("")}</section>`;
+  }
+
+  _plan(f, m) {
+    const x = this.px;
+    if (m.watched || !(f.history || []).length) return "";
+    const p = m.plan || {}, c = m.cheap;
+    const hours = [""].concat(Array.from({ length: 24 }, (_, h) => `${String(h).padStart(2, "0")}:00`));
+    return `<section class="card"><h3>💡 ${x.plan}</h3>
+      <div class="muted" style="margin-bottom:8px">${c ? x.startAt.replace("{t}", clock(c.start)).replace("{x}", money(c.saving, m.currency)) : x.noCheap}</div>
+      <div class="row"><span>${x.finishBy}</span><select data-plan="finish_by">${hours.map((h) => `<option value="${h}" ${(p.finish_by || "") === h ? "selected" : ""}>${h || x.any}</option>`).join("")}</select></div>
+      <div class="row"><span>${x.quietRun}</span><button class="toggle ${p.quiet ? "on" : ""}" data-act="planquiet"></button></div></section>`;
+  }
+
+  _stats(f, m) {
+    const x = this.px, st = f.stats;
+    if (m.watched || !st || !st.weeks.some((n) => n)) return "";
+    const top = Math.max(1, ...st.weeks);
+    const bars = st.weeks.map((n) => `<i style="height:${Math.round(6 + 54 * n / top)}px" title="${n}"></i>`).join("");
+    const avg = st.weeks.slice(0, 7).reduce((a, b) => a + b, 0) / 7;
+    const mm = st.months.filter((r) => r.n);
+    const avgCost = mm.filter((r) => r.cost != null);
+    const temps = st.temps ? Object.entries(st.temps).map(([k, n]) => `<span class="chip">${k === "20" ? x.cold : k + "°"} × ${n}</span>`).join("") : "";
+    return `<section class="card"><h3>📊 ${x.stats}</h3>
+      <div class="statbars">${bars}</div>
+      <div class="stats"><div><b>${num(avg, this.L, 1)}</b><span>${x.perWeek}</span></div>
+        ${mm.length ? `<div><b>${num(mm.reduce((a, r) => a + r.kwh, 0) / mm.length, this.L, 1)}</b><span>kWh ${x.perMonth}</span></div>` : ""}
+        ${avgCost.length ? `<div><b>${money(avgCost.reduce((a, r) => a + r.cost, 0) / avgCost.length, m.currency)}</b><span>${x.perMonth}</span></div>` : ""}</div>
+      ${temps ? `<div class="muted" style="margin-top:8px">${x.temps}</div><div class="chips">${temps}</div>` : ""}</section>`;
   }
 
   _ask(f, m) {
@@ -637,7 +721,7 @@ class ApplianceWatchPanel extends HTMLElement {
       const when = new Date(c.start).toLocaleString(LOCALES[this.L], { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
       const flags = [c.resumed ? `<span class="tag">⏸ ${t.resumed}</span>` : "", c.clean === false ? `<span class="tag grey">${t.unclear}: ${t.reasons[c.reason] || c.reason}</span>` : ""].join("");
       return `<div class="hist"><div class="spark">${this._chart(c.curve, m.kind, 28, true)}</div>
-        <div class="hmain"><b>${esc(c.program || "–")}</b> <span class="muted">${when}</span><div class="muted">${dur(c.duration, this.L)} · ${num(c.kwh, this.L)} kWh${c.cost != null ? " · " + money(c.cost, m.currency) : ""} ${flags}</div></div>
+        <div class="hmain"><b>${esc(c.program || "–")}</b>${c.temp ? ` <span class="tag">${c.temp === 20 ? this.px.cold : c.temp + "°"}</span>` : ""} <span class="muted">${when}</span><div class="muted">${dur(c.duration, this.L)} · ${num(c.kwh, this.L)} kWh${c.cost != null ? " · " + money(c.cost, m.currency) : ""} ${flags}</div></div>
         <button class="dots" data-act="sheet" data-kind="hist" data-id="${c.id}" aria-label="${t.more}">⋯</button></div><div class="explain" data-for="${c.id}"></div>`;
     }).join("");
     return `<section class="card"><h3>${t.history}</h3>${rows || `<div class="muted">${t.noHistory}</div>`}</section>`;
@@ -651,7 +735,7 @@ class ApplianceWatchPanel extends HTMLElement {
     const d = m.devices || {};
     return `<section class="card"><h3>⚙️ ${t.machine}</h3>
       <label>${t.name}<input data-ms="name" value="${esc(m.name)}"></label>
-      <div class="lbl">${t.kind}</div><div class="seg">${["dishwasher", "washer", "dryer", "washer_dryer", "printer", "oven", "coffee", "dehumidifier", "freezer", "other"].map((k) =>
+      <div class="lbl">${t.kind}</div><div class="seg">${["dishwasher", "washer", "dryer", "washer_dryer", "printer", "oven", "coffee", "slowcooker", "kettle", "charger", "dehumidifier", "freezer", "pump", "spa", "aquarium", "other"].map((k) =>
         `<button class="${m.kind === k ? "on" : ""}" data-act="mskind" data-kind="${k}">${w.kinds[k]}</button>`).join("")}</div>
       <label>${t.door}<select data-ms="door_sensor">${opts((s) => s.entity_id.startsWith("binary_sensor.") && ["door", "opening", "window"].includes(s.attributes.device_class), d.door_sensor)}</select></label>
       <label>${t.energy}<select data-ms="energy_sensor">${opts((s) => s.entity_id.startsWith("sensor.") && s.attributes.device_class === "energy", d.energy_sensor)}</select></label>
@@ -819,6 +903,7 @@ class ApplianceWatchPanel extends HTMLElement {
     r.querySelectorAll("[data-time]").forEach((el) => el.addEventListener("change", () => el.value && this._save({ [el.dataset.time]: el.value })));
     r.querySelectorAll("[data-merge]").forEach((el) => el.addEventListener("change", () => el.value && this._cmd("merge_program", { program: el.dataset.merge, into: el.value })));
     r.querySelectorAll("[data-relabel]").forEach((el) => el.addEventListener("change", () => el.value && this._cmd("label", { cycle_id: el.dataset.relabel, program: el.value })));
+    r.querySelectorAll("[data-plan]").forEach((el) => el.addEventListener("change", () => this._cmd("plan", { [el.dataset.plan]: el.value || "" })));
     r.querySelectorAll("[data-ms]").forEach((el) => el.addEventListener("change", () => this._cmd("machine_settings", { [el.dataset.ms]: el.value || null }, true)));
     r.querySelector("#newname")?.addEventListener("keydown", (e) => e.key === "Enter" && r.querySelector('[data-act="labelnew"]').click());
     r.querySelector("#addprog")?.addEventListener("keydown", (e) => e.key === "Enter" && r.querySelector('[data-act="addprog"]').click());
@@ -854,6 +939,9 @@ class ApplianceWatchPanel extends HTMLElement {
         await this._ws({ type: "appliance_watch/emptied", entry_id: el.dataset.id });
         return this._toast(`✓ ${this.w.emptied}`);
       case "finish": return this._cmd("finish", {});
+      case "still": return this._cmd("still_running", {});
+      case "care": return this._cmd("care_done", { task: el.dataset.task });
+      case "planquiet": el.classList.toggle("on"); return this._cmd("plan", { quiet: el.classList.contains("on") });
       case "dismiss": return this._cmd("dismiss", { index: Number(el.dataset.i) });
       case "label": return this._cmd("label", { cycle_id: el.dataset.cycle, program: el.dataset.program });
       case "speaker": {
@@ -1009,6 +1097,7 @@ class ApplianceWatchPanel extends HTMLElement {
       .detail-head .state { font-size:13px; }
       .actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
       .stats { display:flex; gap:12px; margin-top:16px; }
+      .statbars { display:flex; align-items:flex-end; gap:6px; height:64px; } .statbars i { flex:1; border-radius:6px 6px 2px 2px; background:var(--a, #3b82f6); opacity:.75; }
       .stats div { flex:1; background:var(--card-background-color); border-radius:16px; padding:12px; text-align:center; box-shadow:var(--ha-card-box-shadow, 0 2px 8px rgba(0,0,0,.08)); }
       .stats b { display:block; font-size:22px; } .stats span { font-size:12px; color:var(--secondary-text-color); }
       .chart { width:100%; height:90px; display:block; } .chart.small { height:28px; }

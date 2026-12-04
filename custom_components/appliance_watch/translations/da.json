@@ -58,7 +58,13 @@
         "coffee": "Kaffemaskine",
         "dehumidifier": "Affugter",
         "freezer": "Fryser / køleskab",
-        "other": "Andet"
+        "other": "Andet",
+        "charger": "Oplader",
+        "slowcooker": "Slowcooker / riskoger",
+        "kettle": "Elkedel",
+        "pump": "Pumpe",
+        "spa": "Boblebad",
+        "aquarium": "Akvarie- / dampumpe"
       }
     }
   },

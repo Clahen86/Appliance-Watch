@@ -2,6 +2,21 @@
 
 Newest first. Each version lists what changed since the one before.
 
+## 0.10.0 – 2026-12-04
+
+- New machines, each with its own animation: battery charger (e-bike, tools, robot mower: told when the battery is full), slow cooker / rice cooker, kettle (told when the water boils), pump (starts unusually often, runs without stopping, or stops), hot tub (told when it's warm) and aquarium / pond pump (told within minutes if it stops). A car's charger is never taken for one of them
+- "Done" you can trust: a lost reading or a run that goes on too long is never told as done. It gets its own event (appliance_watch_interrupted), and the finished event now carries the reason and the run. A frozen reading is noticed, and opening the door while the reading is gone never ends a run
+- "Not done yet" on the push and in the panel takes the run back and learns the pause. The push buttons belong to their own run, so an old push can't answer for a new one
+- An honest finish time: "done between 20:17 and 20:37" from earlier runs, what it is doing (paused, drying, taking longer than usual), and "probably" while the programme is a guess
+- The reminder survives a restart, and waits for someone to come home instead of nagging an empty house
+- Cheapest start with "done by" and "not in the quiet hours". A gap in the price forecast no longer hides a cheap time after it
+- Care by use: drum clean (sooner if you rarely wash hot), lint filter, dishwasher filter and machine clean, descaling for coffee machine and kettle, printer maintenance – told once when due, ticked off with "Done"
+- The wash temperature is worked out from the heating, and shown on each wash and in the stats
+- Stats: runs per week, kWh and cost per month, wash temperatures
+- Freezer / fridge: told when it runs much more than its own normal (door seal, ice, dust)
+- History learns whole runs only (a run that paused isn't learned as two), and a meter that reports only every few minutes is pointed out
+- The panel recovers by itself when Home Assistant restarts
+
 ## 0.9.0 – 2026-11-24
 
 - No more warning in Home Assistant's log at start-up (the version was read from disk in the event loop)

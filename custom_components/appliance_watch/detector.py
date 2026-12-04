@@ -122,6 +122,14 @@ class Detector:
             return events + self._emptied("button")
         return events
 
+    def still_running(self, t: float) -> list[tuple[str, Any]]:
+        """Someone says it isn't done (one tap): the run goes on as if it never ended - and the rest is learned as a pause."""
+        events = self._advance(t)
+        if self.state == STATE_FINISHED and self.cycle is not None and t - (self.finished_at or t) <= 3 * 3600:
+            self._burst = {"t": t, "wh": 0.0, "last": t, "heat": 0.0}
+            events += self._resume(t)
+        return events
+
     def force_finish(self, t: float) -> list[tuple[str, Any]]:
         events = self._advance(t)
         if self.state in (STATE_RUNNING, STATE_FINISHING):
@@ -137,9 +145,13 @@ class Detector:
         return max(7.0, self.off_w * 3)
 
     def _act(self) -> float:
-        """Above this the running cycle is doing something: low for a quiet programme, until it shows more."""
+        """Above this the running cycle is doing something: low for a quiet programme, until it shows more. A charger:
+        a small share of its own peak - below that it is only keeping a full battery topped up."""
         c = self.cycle
-        return c.get("act_w", self.profile.active_w) if c else self.profile.active_w
+        base = c.get("act_w", self.profile.active_w) if c else self.profile.active_w
+        if c and self.profile.rel_end and self.confirmed:
+            return max(base, c.get("peak", 0.0) * self.profile.rel_end)
+        return base
 
     def _threshold(self) -> float:
         if self.state == STATE_FINISHED:
@@ -273,7 +285,8 @@ class Detector:
         if door:
             # Not in a pause in the middle: only near the end it learned, or after a good part of the rest that means done.
             near_end = (self.progress or 0.0) >= 0.8 or quiet >= 0.5 * self.end_quiet_s
-            return quiet >= 30 and heated and t - c["start"] >= p.min_cycle_s and near_end
+            # Never while the reading is gone: what the machine does then isn't known, so it may well still run.
+            return self.w is not None and quiet >= 30 and heated and t - c["start"] >= p.min_cycle_s and near_end
         need = self.end_quiet_s if heated else max(self.end_quiet_s, 1200)
         if quiet < need:
             return False

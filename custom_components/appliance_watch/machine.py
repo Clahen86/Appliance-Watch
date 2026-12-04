@@ -26,11 +26,14 @@ from .const import (
     CONF_POWER,
     CONF_SWITCH,
     CYCLES_KEPT,
+    FINISHED_KEEP_S,
     DOMAIN,
     EVENT_ALERT,
     EVENT_EMPTIED,
     EVENT_FINISHED,
+    EVENT_INTERRUPTED,
     EVENT_STARTED,
+    AUTO_EMPTY,
     KIND_DRYER,
     KIND_OTHER,
     KIND_WASHER,
@@ -49,7 +52,7 @@ from .const import (
 from .detector import Detector
 from .watcher import Watcher
 from .speaker import spoken_money, spoken_wait
-from .texts import ICONS, duration, money, t
+from .texts import ICONS, TEXT, duration, money, t
 
 if TYPE_CHECKING:
     from .hub import Hub
@@ -57,6 +60,9 @@ if TYPE_CHECKING:
 _LOGGER = logging.getLogger(__name__)
 TICK = timedelta(seconds=30)
 SAVE_EVERY = 300
+STALE_S = 60 * 60  # a machine working hard whose reading hasn't moved for an hour: the reading has frozen, not the machine
+STALE_W = 200.0
+INTERRUPTED = ("power_lost", "timeout")  # ended without being done: never told as "done"
 
 
 class Machine:
@@ -84,6 +90,11 @@ class Machine:
         self._saved = 0.0
         self._unsubs: list[Any] = []
         self._remind_cancel: Any = None
+        self.remind_at: float | None = None  # when the "still waiting" reminder is due (kept over a restart)
+        self.finish_range: tuple[datetime, datetime] | None = None  # early and late finish, from earlier runs
+        self.phase: str | None = None  # "paused", "drying", "longer" - what it is doing, when that can be told
+        self.care: dict[str, Any] = {}  # task -> {"at_count", "at", "told"}; plus "runs" and "hours" done so far
+        self.plan: dict[str, Any] = {}  # "finish_by" ("07:00") and "quiet" (not in the quiet hours) for the cheapest start
         self._learn_task: Any = None
         self._cheap_key: Any = None
         self._stopped = False
@@ -143,6 +154,14 @@ class Machine:
         self.held = data.get("held")
         self.alert_pushed = bool(data.get("alert_pushed"))
         self.imported = bool(data.get("imported"))
+        self.remind_at = data.get("remind_at")
+        self.care = data.get("care") or {}
+        self.plan = data.get("plan") or {}
+        if "runs" not in self.care:  # care starts counting from now: nothing is due the day it is set up
+            done = [c for c in self.cycles if c.get("end")]
+            self.care = {"runs": len(done), "hours": round(sum(c.get("duration", 0) for c in done) / 3600, 1)}
+            for task, _every in learning.CARE.get(self.kind, ()):
+                self.care[task] = {"at_count": self.care["hours" if task == "service" else "runs"], "at": None}
         self.deleted: list[float] = data.get("deleted", [])
         self.detector.load(data.get("detector"), time.time())
         if self.watcher:
@@ -164,6 +183,8 @@ class Machine:
                 self._handle(self.detector.sample(time.time(), w))
         self._update_cheap()
         self._refresh()
+        if self.remind_at and self.state == STATE_FINISHED:
+            self._remind_later(max(1.0, self.remind_at - time.time()))  # the reminder that was waiting before the restart
         if not self.imported:
             # A new machine learns from the power readings Home Assistant has, once - after that the history is the
             # user's (what they delete stays deleted).
@@ -190,17 +211,31 @@ class Machine:
         now_state = self.hass.states.get(power)
         attrs = now_state.attributes if now_state else {}
         d = Detector(self.profile, self.detector.standby)
-        cycles: list[dict[str, Any]] = []
+        done: dict[float, dict[str, Any]] = {}  # by start: a run that went on after "done" counts once, as the whole run
+        gaps: list[float] = []
+
+        def take(events: list[tuple[str, Any]], at: float) -> None:
+            for e, c in events:
+                if e == "finished":
+                    done[c["start"]] = {**c, "_at": at}
+                elif e == "resumed":
+                    done.pop(c["start"], None)
+
         last = None
         for st in found.get(power, []):
             ts = st.last_changed.timestamp()
             if last is not None:
+                gaps.append(ts - last)
                 x = last + 30
                 while x < ts:
-                    cycles += [c for e, c in d.tick(x) if e == "finished"]
+                    take(d.tick(x), x)
                     x += 30
-            cycles += [c for e, c in d.sample(ts, _watts(st.state, attrs)) if e == "finished"]
+            take(d.sample(ts, _watts(st.state, attrs)), ts)
             last = ts
+        end_t = last or time.time()
+        # A run that ended so near the end of the history that it might still have gone on is left out.
+        cycles = [c for c in done.values() if end_t - c.pop("_at") >= 20 * 60 or d.state != STATE_FINISHED]
+        self._meter_check(gaps)
         taken = [(c["start"], c.get("end") or c["start"]) for c in self.cycles] + [(x, x) for x in self.deleted]
         if self.detector.cycle is not None:
             taken.append((self.detector.cycle["start"], time.time()))
@@ -245,7 +280,8 @@ class Machine:
         await self.store.async_save({
             "cycles": self.cycles[-CYCLES_KEPT:], "programs": self.programs, "findings": self.findings,
             "detector": self.detector.dump(), "notified_done": self.notified_done, "imported": self.imported,
-            "held": self.held, "alert_pushed": self.alert_pushed,
+            "held": self.held, "alert_pushed": self.alert_pushed, "remind_at": self.remind_at,
+            "care": self.care, "plan": self.plan,
             "deleted": self.deleted[-100:], "watcher": self.watcher.dump() if self.watcher else None,
         })
 
@@ -278,11 +314,42 @@ class Machine:
             self._watched(self.watcher.tick(time.time()))
             self._refresh()
             return
+        if self._stale():
+            self._handle(self.detector.sample(time.time(), None))  # a frozen reading: no more energy counted on it
         self._handle(self.detector.tick(time.time()))
         self._update_cheap()
         self._refresh()
         if self.state != STATE_OFF:
             self._schedule_save()
+
+    def _stale(self) -> bool:
+        """The reading says it works hard, but hasn't moved (or been reported) for an hour: the plug has frozen."""
+        w = self.detector.w
+        if w is None or w < max(STALE_W, self.profile.active_w) or self.state not in (STATE_RUNNING, STATE_FINISHING):
+            return False
+        st = self.hass.states.get(self.option(CONF_POWER))
+        if st is None:
+            return False
+        seen = getattr(st, "last_reported", None) or st.last_updated
+        return (dt_util.utcnow() - seen).total_seconds() >= STALE_S
+
+    def _meter_check(self, gaps: list[float]) -> None:
+        """How often the reading comes: one that reports only every few minutes makes "done" come late - said once."""
+        from statistics import median
+
+        busy = [g for g in gaps if g < 3600]
+        if len(busy) < 50:
+            return
+        every = median(busy)
+        self.findings = [f for f in self.findings if f["kind"] != "slow_meter"]
+        if every > 180:
+            self.findings.append({"kind": "slow_meter", "at": dt_util.utcnow().isoformat(), "minutes": round(every / 60)})
+
+    @callback
+    def async_still_running(self) -> None:
+        """One tap: "it isn't done" - the run goes on, and the rest it took is learned as a pause."""
+        self._handle(self.detector.still_running(time.time()))
+        self._refresh()
 
     @callback
     def async_emptied(self) -> None:
@@ -314,9 +381,18 @@ class Machine:
     def _watched(self, events: list[tuple[str, Any]]) -> None:
         """A watched machine: an alert when something is wrong, and word when it works again."""
         for what, reason in events:
+            if what == "ready":  # a hot tub: warm - good news, not an alarm (it waits for the quiet hours to end)
+                self.hass.bus.async_fire(EVENT_FINISHED, {"entry_id": self.entry.entry_id, "name": self.name, "kind": self.kind,
+                                                          "reason": "ready"})
+                self.hass.async_create_task(self.hub.async_notify(
+                    self, t(self.hass, f"done_title_{self.kind}", icon=ICONS.get(self.kind, ""), name=self.name),
+                    t(self.hass, f"ready_{self.kind}", name=self.name), hold="done"), eager_start=False)
+                self._schedule_save(True)
+                continue
             self.hass.bus.async_fire(EVENT_ALERT, {"entry_id": self.entry.entry_id, "name": self.name, "kind": self.kind,
                                                    "reason": reason, "ok": what == "ok"})
-            key = f"alert_{reason}" if what == "alert" else "alert_ok"
+            key = (f"alert_{reason}_{self.kind}" if f"alert_{reason}_{self.kind}" in TEXT["en"] else f"alert_{reason}") \
+                if what == "alert" else "alert_ok"
             title = t(self.hass, f"{key}_title", icon=ICONS.get(self.kind, ""), name=self.name)
             if what == "alert":  # an alarm goes at once, also at night
                 self.hass.async_create_task(self._push_alert(title, t(self.hass, key, name=self.name)), eager_start=False)
@@ -349,6 +425,9 @@ class Machine:
         self._schedule_save(True)
 
     def _finished(self, cycle: dict[str, Any]) -> None:
+        if cycle["end_reason"] in INTERRUPTED:
+            self._interrupted(cycle)
+            return
         self._count_cost()
         self._use_meter(cycle)
         if cycle.get("cost") is not None and cycle.get("ref_price") and cycle.get("wh"):
@@ -356,6 +435,11 @@ class Machine:
             cycle["saved"] = round(cycle["wh"] / 1000 * cycle["ref_price"] - cycle["cost"], 2)
         cycle["clean"] = learning.is_clean(cycle, self.profile)
         cycle["at"] = dt_util.utc_from_timestamp(cycle["end"]).isoformat()
+        if self.kind in ("washer", "washer_dryer"):
+            cycle["temp"] = learning.wash_temp(cycle, self.profile.heat_w)
+        self.care["runs"] = self.care.get("runs", 0) + 1
+        self.care["hours"] = round(self.care.get("hours", 0.0) + cycle.get("duration", 0) / 3600, 2)
+        self._check_care()
         if cycle.get("program") is None:
             pid, score = learning.classify(cycle, self.learned())
             if pid is None and cycle["clean"]:
@@ -374,18 +458,43 @@ class Machine:
             self._finding(problem, cycle)
         self.live_program, self.finish_time, self.progress = None, None, None
         self.hass.bus.async_fire(EVENT_FINISHED, {
-            "entry_id": self.entry.entry_id, "name": self.name, "kind": self.kind,
-            "program": self.program_name(cycle["program"]), "duration": cycle["duration"],
-            "energy_kwh": round(cycle["wh"] / 1000, 3), "cost": cycle.get("cost"),
+            "entry_id": self.entry.entry_id, "name": self.name, "kind": self.kind, "cycle_id": cycle.get("id"),
+            "reason": cycle["end_reason"], "program": self.program_name(cycle["program"]), "duration": cycle["duration"],
+            "energy_kwh": round(cycle["wh"] / 1000, 3), "cost": cycle.get("cost"), "temperature": cycle.get("temp"),
         })
         self.notified_done = None
-        if cycle["end_reason"] not in ("power_lost", "door"):
-            # Not when the reading was lost (that has its own notice) or the door was opened (someone is there).
+        if self.kind in AUTO_EMPTY:
+            self._auto_empty()
+        elif cycle["end_reason"] != "door":
+            # Not when the door was opened (someone is there).
             self.hass.async_create_task(self._notify_done(cycle), eager_start=False)
             self.hass.async_create_task(self._say_done(cycle), eager_start=False)
             if not cycle.get("reminded"):  # one reminder per cycle, also when it went on and finished again
                 self._remind_later()
         self._schedule_save(True)
+
+    def _interrupted(self, cycle: dict[str, Any]) -> None:
+        """The reading was lost, or it ran past any programme: not "done" - kept, never learned from, told as what it is."""
+        self._count_cost()
+        cycle["clean"] = False
+        cycle["at"] = dt_util.utc_from_timestamp(cycle["end"]).isoformat()
+        if cycle.get("cost") is not None:
+            cycle["cost"] = round(cycle["cost"], 2)
+        cycle.pop("cost_wh", None)
+        self.cycles.append(cycle)
+        self.cycles = self.cycles[-CYCLES_KEPT:]
+        self._finding("power_lost" if cycle["end_reason"] == "power_lost" else "too_long", cycle)
+        self.live_program, self.finish_time, self.progress = None, None, None
+        self.hass.bus.async_fire(EVENT_INTERRUPTED, {
+            "entry_id": self.entry.entry_id, "name": self.name, "kind": self.kind, "cycle_id": cycle.get("id"),
+            "reason": cycle["end_reason"], "duration": cycle["duration"]})
+        self.notified_done = None
+        self._schedule_save(True)
+
+    @callback
+    def _auto_empty(self) -> None:
+        """A kettle or a charger isn't "emptied": done is told, and it is ready again a couple of minutes later."""
+        async_call_later(self.hass, 120, lambda _now: self.async_emptied() if self.state == STATE_FINISHED else None)
 
     def _resumed(self, cycle: dict[str, Any]) -> None:
         # It wasn't done: take the cycle back from the history; the pause is in its gaps now.
@@ -398,6 +507,7 @@ class Machine:
         if self._remind_cancel:
             self._remind_cancel()
             self._remind_cancel = None
+        self.remind_at = None
         if self.held is not None:
             self.held = None  # "done" waited for the morning and it wasn't done: nothing to take back
         elif self.notified_done and time.time() - self.notified_done < 3600:
@@ -416,6 +526,7 @@ class Machine:
         if self._remind_cancel:
             self._remind_cancel()
             self._remind_cancel = None
+        self.remind_at = None
         self.notified_done = None
         self.held = None  # emptied: what waited for the morning doesn't matter any more
         self.hass.bus.async_fire(EVENT_EMPTIED, {"entry_id": self.entry.entry_id, "name": self.name})
@@ -446,14 +557,23 @@ class Machine:
                 self.live_program, self.live_score = learning.match_live(c, elapsed, self.learned())
             self._update_quiet()
             st = self.program_stats(self.live_program)
+            quiet_now = now - c["last_active"]
             if st:
                 left = learning.remaining(c, elapsed, st)
+                rng = learning.remaining_range(c, self.learned().get(self.live_program, []))
                 if self.state == STATE_FINISHING:
-                    left = min(left, max(0.0, self.detector.end_quiet_s - (now - c["last_active"])))
+                    left = min(left, max(0.0, self.detector.end_quiet_s - quiet_now))
+                    rng = None
                 self.finish_time = dt_util.utcnow() + timedelta(seconds=left)
                 self.progress = round(min(99.0, 100 * elapsed / max(1.0, elapsed + left)), 1)
+                # an honest range - only while the programme is a sure match and the runs before it agree on something
+                self.finish_range = (dt_util.utcnow() + timedelta(seconds=min(left, rng[0])), dt_util.utcnow() + timedelta(seconds=max(left, rng[1]))) \
+                    if rng and self.live_score >= learning.LIVE_SURE and left > 0 else None
             else:
-                self.finish_time, self.progress = None, None
+                self.finish_time, self.progress, self.finish_range = None, None, None
+            self.phase = ("longer" if st and st["count"] >= 3 and elapsed > st["max_duration"] * 1.1 else
+                          "drying" if self.state == STATE_FINISHING and (self.detector.w or 0) > self.detector.off_w else
+                          "paused" if self.state == STATE_RUNNING and quiet_now >= 90 else None)
             # How far it has come, for the door: opened near the end it is emptied, earlier it is a pause.
             self.detector.progress = self.progress / 100 if self.progress is not None and self.live_score >= learning.LIVE_SURE else None
             self._say_live(c, elapsed)
@@ -461,9 +581,9 @@ class Machine:
             if problem and not any(f.get("live") == c.get("id") for f in self.findings):
                 self._finding(problem, c, live=True)
         elif self.state == STATE_FINISHED:
-            self.finish_time, self.progress = None, 100.0
+            self.finish_time, self.progress, self.finish_range, self.phase = None, 100.0, None, None
         else:
-            self.finish_time, self.progress = None, None
+            self.finish_time, self.progress, self.finish_range, self.phase = None, None, None, None
         if self.state != STATE_OFF:
             self.cheap, self._cheap_key = None, None
         async_dispatcher_send(self.hass, SIGNAL_UPDATE.format(self.entry.entry_id))
@@ -543,10 +663,70 @@ class Machine:
         ref = next((c for c in reversed(self.cycles) if c.get("program") == pid and c.get("clean")), None)
         if ref is None:
             return None
-        found = prices.cheapest(ref["curve"], rows)
+        found = prices.cheapest(ref["curve"], rows, finish_by=self._finish_by(), quiet=self._quiet_hours())
         if found is None or found["saving"] < float(self.hub.settings.get(SET_CHEAP) or 0):
             return None
         return {**found, "program": self.program_name(pid)}
+
+    def _finish_by(self) -> datetime | None:
+        """The next time it must be done by ("07:00": tomorrow morning if that has passed today)."""
+        fb = self.plan.get("finish_by")
+        if not fb:
+            return None
+        try:
+            h, m = (int(x) for x in str(fb).split(":")[:2])
+        except ValueError:
+            return None
+        now = dt_util.now()
+        at = now.replace(hour=h, minute=m, second=0, microsecond=0)
+        if at <= now:
+            at += timedelta(days=1)
+        return dt_util.as_utc(at)
+
+    def _quiet_hours(self) -> tuple[int, int] | None:
+        if not self.plan.get("quiet"):
+            return None
+        try:
+            a = int(str(self.hub.settings.get("quiet_from") or "22:00").split(":")[0])
+            b = int(str(self.hub.settings.get("quiet_to") or "07:00").split(":")[0])
+        except ValueError:
+            return None
+        return (a, b)
+
+    async def async_set_plan(self, finish_by: str | None = None, quiet: bool | None = None) -> None:
+        if finish_by is not None:
+            self.plan["finish_by"] = finish_by or None
+        if quiet is not None:
+            self.plan["quiet"] = bool(quiet)
+        self._cheap_key = None
+        self._update_cheap()
+        self._refresh()
+        await self._save()
+
+    # ---------- care ----------
+
+    def care_list(self) -> list[dict[str, Any]]:
+        washes = [c for c in self.cycles if c.get("temp") is not None][-30:]
+        hot = sum(1 for c in washes if c["temp"] >= 60) / len(washes) if len(washes) >= 10 else None
+        return learning.care_due(self.kind, int(self.care.get("runs", 0)), float(self.care.get("hours", 0.0)),
+                                 {k: v for k, v in self.care.items() if isinstance(v, dict)}, hot)
+
+    def _check_care(self) -> None:
+        """Told once when a task falls due (and again only after it was done)."""
+        for item in self.care_list():
+            rec = self.care.setdefault(item["task"], {"at_count": 0, "at": None})
+            if item["due"] and not rec.get("told"):
+                rec["told"] = True
+                self.hass.async_create_task(self.hub.async_notify(
+                    self, t(self.hass, "care_title", icon="🧽", name=self.name),
+                    t(self.hass, f"care_{item['task']}", name=self.name, n=item["since"])), eager_start=False)
+
+    async def async_care_done(self, task: str) -> None:
+        if any(task == x for x, _ in learning.CARE.get(self.kind, ())):
+            count = self.care.get("hours" if task == "service" else "runs", 0)
+            self.care[task] = {"at_count": count, "at": dt_util.utcnow().isoformat(), "told": False}
+            self._refresh()
+            await self._save()
 
     # ---------- programmes ----------
 
@@ -665,8 +845,10 @@ class Machine:
         text = self.details(cycle)
         if self.kind == KIND_WASHER and any(m.kind == KIND_DRYER for m in self.hub.machines.values()):
             text += "\n" + t(self.hass, "move_to_dryer")
+        key = f"done_title_{self.kind}" if f"done_title_{self.kind}" in TEXT["en"] else "done_title"
         if await self.hub.async_notify(
-            self, t(self.hass, "done_title", icon=ICONS.get(self.kind, ""), name=self.name), text, emptied=True, hold="done"
+            self, t(self.hass, key, icon=ICONS.get(self.kind, ""), name=self.name), text,
+            emptied=self.kind not in AUTO_EMPTY, hold="done", still=self.kind not in AUTO_EMPTY
         ):
             self.notified_done = time.time()
 
@@ -735,28 +917,38 @@ class Machine:
         await self.hub.async_notify(self, t(self.hass, "start_title", icon=ICONS.get(self.kind, ""), name=self.name),
                                     self.program_name(self.live_program) or "", hold="start")
 
-    def _remind_later(self) -> None:
+    def _remind_later(self, delay: float | None = None) -> None:
         minutes = int(self.hub.settings.get(SET_REMIND) or 0)
         if self._remind_cancel:
             self._remind_cancel()
             self._remind_cancel = None
         if minutes <= 0:
+            self.remind_at = None
             return
+        delay = minutes * 60 if delay is None else delay
+        self.remind_at = time.time() + delay
 
         @callback
         def remind(_now: datetime) -> None:
             self._remind_cancel = None
+            self.remind_at = None
             c = self.detector.cycle
             # Once per cycle, and not when the door was opened (someone has seen it).
+            if self.state == STATE_FINISHED and c is not None and not c.get("reminded") and not self.detector.door_opened \
+                    and self.hub.nobody_home() and time.time() - (self.detector.finished_at or 0) < FINISHED_KEEP_S:
+                # Nobody is home to empty it: the reminder waits for the first one back (looked at every 10 minutes).
+                self._remind_later(600)
+                return
             if self.state == STATE_FINISHED and c is not None and not c.get("reminded") and not self.detector.door_opened:
                 c["reminded"] = True
+                waited = max(minutes, round((time.time() - (self.detector.finished_at or time.time())) / 60))
                 self.hass.async_create_task(self.hub.async_notify(
                     self, t(self.hass, "remind_title", icon=ICONS.get(self.kind, ""), name=self.name),
-                    t(self.hass, "remind", minutes=minutes), emptied=True, hold="remind"), eager_start=False)
+                    t(self.hass, "remind", minutes=waited), emptied=True, hold="remind"), eager_start=False)
                 self.hass.async_create_task(self.hub.speaker.async_say(self, "remind", t(
-                    self.hass, "say_remind", name=self.name, waited=spoken_wait(self.hass, minutes))), eager_start=False)
+                    self.hass, "say_remind", name=self.name, waited=spoken_wait(self.hass, waited))), eager_start=False)
 
-        self._remind_cancel = async_call_later(self.hass, minutes * 60, remind)
+        self._remind_cancel = async_call_later(self.hass, delay, remind)
 
     # ---------- for the panel and the card ----------
 
@@ -796,6 +988,10 @@ class Machine:
                 for f in self.findings
             ],
             "devices": {k: self.option(k) for k in (CONF_POWER, CONF_ENERGY, CONF_DOOR, CONF_SWITCH, CONF_SPEAKER)},
+            "finish_range": [x.isoformat() for x in self.finish_range] if self.finish_range else None,
+            "phase": self.phase, "tentative": bool(self.live_program) and self.live_score < 0.75,
+            "care": [x for x in self.care_list() if x["due"] or full], "plan": self.plan,
+            "ready_at": self.watcher.ready_at if self.watcher else None,
             "watched": bool(self.watcher), "alert": self.watcher.alert if self.watcher else None,
         }
         month = dt_util.now().replace(day=1, hour=0, minute=0, second=0, microsecond=0).timestamp()
@@ -817,7 +1013,33 @@ class Machine:
             ]
             out["live_curve"] = [round(x, 2) for x in c["curve"]] if c else None
             out["end_quiet"] = round(self.detector.end_quiet_s)
+            out["stats"] = self._stats()
         return out
+
+    def _stats(self) -> dict[str, Any]:
+        """Runs a week (the last 8 weeks) and kWh and cost a month (the last 6), for the panel's little bars."""
+        now = dt_util.now()
+        week0 = (now - timedelta(days=now.weekday())).replace(hour=0, minute=0, second=0, microsecond=0)
+        weeks = []
+        for i in range(7, -1, -1):
+            a = (week0 - timedelta(weeks=i)).timestamp()
+            b = a + 7 * 86400
+            weeks.append(sum(1 for c in self.cycles if c.get("end") and a <= c["end"] < b))
+        months = []
+        first = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        for i in range(5, -1, -1):
+            y, m = first.year, first.month - i
+            while m <= 0:
+                y, m = y - 1, m + 12
+            a = first.replace(year=y, month=m)
+            b = a.replace(year=y + (m == 12), month=1 if m == 12 else m + 1)
+            runs = [c for c in self.cycles if c.get("end") and a.timestamp() <= c["end"] < b.timestamp()]
+            costs = [c["cost"] for c in runs if c.get("cost") is not None]
+            months.append({"month": f"{y}-{m:02d}", "n": len(runs), "kwh": round(sum(c["wh"] for c in runs) / 1000, 1),
+                           "cost": round(sum(costs), 2) if costs else None})
+        temps = [c["temp"] for c in self.cycles[-60:] if c.get("temp") is not None]
+        return {"weeks": weeks, "months": months,
+                "temps": {str(x): temps.count(x) for x in sorted(set(temps))} if temps else None}
 
     def _cycle_out(self, c: dict[str, Any], language: str | None = None) -> dict[str, Any]:
         return {
@@ -825,7 +1047,7 @@ class Machine:
             "duration": c.get("duration"), "kwh": round(c["wh"] / 1000, 2), "cost": c.get("cost"), "saved": c.get("saved"),
             "program": self.program_name(c.get("program"), language), "program_id": c.get("program"),
             "by": c.get("by"), "clean": c.get("clean"), "reason": c.get("end_reason"), "resumed": c.get("resumed", 0),
-            "curve": _thin(c.get("curve") or []),
+            "curve": _thin(c.get("curve") or []), "temp": c.get("temp"),
         }
 
 

@@ -111,7 +111,9 @@ async def test_a_whole_cycle(hass: HomeAssistant, freezer: FrozenDateTimeFactory
     assert len(notify) == 1
     call = notify[0].data
     assert call["title"] == "🍽️ Opvaskemaskine er færdig" or call["title"].endswith("is done")
-    assert call["data"]["actions"][0]["action"].endswith(entry.entry_id)
+    action = call["data"]["actions"][0]["action"]
+    assert entry.entry_id in action and action.endswith("|" + entry.runtime_data.detector.cycle["id"])  # bound to this run
+    assert call["data"]["actions"][1]["title"] in ("Ikke færdig", "Not done")
     assert hass.states.get("sensor.opvaskemaskine_last_cycle_cost").state not in ("unknown", "unavailable")
 
     # Tapping "Emptied" on the phone

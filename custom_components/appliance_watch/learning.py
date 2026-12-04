@@ -200,3 +200,63 @@ def fault(cycle: dict[str, Any], st: dict[str, Any] | None, elapsed: float | Non
             and cycle["wh"] < st["wh"] * 0.5:
         return "stopped_early"
     return None
+
+
+# ---------- what it washed at, how long is really left, and care ----------
+
+TEMPS = (20, 30, 40, 60, 90)
+WATER_L = 12.0  # about what a washing machine heats (litres); the result is rounded to the programme's own steps
+
+
+def wash_temp(cycle: dict[str, Any], heat_w: float) -> int | None:
+    """About what a wash was heated to, from the energy in its heating: a 40° wash heats ~12 l by ~28° (≈ 0.45 kWh).
+    Rounded to the usual steps (20 = cold). None without a curve."""
+    curve = cycle.get("curve") or []
+    if not curve:
+        return None
+    heat_wh = sum(x for x in curve if x * 60 >= heat_w)
+    if heat_wh <= 20:
+        return 20
+    temp = 12 + heat_wh * 0.85 / (WATER_L * 1.163)
+    return min(TEMPS, key=lambda x: abs(x - temp))
+
+
+def remaining_range(live: dict[str, Any], cycles: list[dict[str, Any]]) -> tuple[float, float] | None:
+    """Seconds left, early and late: in each earlier run of the programme, how long it still ran from the point where it
+    had used as much energy as this one has now - the middle 60 % of those. None with fewer than three runs."""
+    wh = live.get("wh", 0.0)
+    left = []
+    for c in cycles:
+        acc, at = 0.0, None
+        for i, x in enumerate(c.get("curve") or []):
+            acc += x
+            if acc >= wh:
+                at = i * 60
+                break
+        if at is not None and c.get("duration"):
+            left.append(max(0.0, c["duration"] - at))
+    if len(left) < 3:
+        return None
+    left.sort()
+    return left[int(len(left) * 0.2)], left[min(len(left) - 1, int(len(left) * 0.8))]
+
+
+# Care, by what the machine has done (no sensor, no settings): (task, after this many runs - or hours for a printer).
+CARE = {
+    "washer": (("drum", 30),), "washer_dryer": (("drum", 30), ("lint", 20)), "dishwasher": (("filter", 30), ("clean", 60)),
+    "dryer": (("lint", 20),), "coffee": (("descale", 150),), "kettle": (("descale", 100),), "printer": (("service", 300),),
+}
+
+
+def care_due(kind: str, runs: int, hours: float, done: dict[str, Any], hot_share: float | None) -> list[dict[str, Any]]:
+    """What needs looking after, and how far off it is. A washer that hardly ever washes hot (60° or more) needs its drum
+    cleaned twice as often - bacteria and the smell grow in a drum that never gets hot."""
+    out = []
+    for task, every in CARE.get(kind, ()):
+        if task == "drum" and hot_share is not None and hot_share < 0.1:
+            every = every // 2
+        count = hours if task == "service" else runs
+        since = count - float((done.get(task) or {}).get("at_count", 0))
+        out.append({"task": task, "every": every, "since": round(since, 1), "due": since >= every,
+                    "left": max(0, round(every - since))})
+    return out

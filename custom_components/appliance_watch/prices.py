@@ -211,23 +211,44 @@ def cost_of(curve: list[float], start: datetime, rows: list[tuple[datetime, date
     return total
 
 
-def cheapest(curve: list[float], rows: list[tuple[datetime, datetime, float]], hours: int = 24) -> dict[str, Any] | None:
-    """The cheapest start in the coming hours for a cycle like this, against starting now."""
+def cheapest(curve: list[float], rows: list[tuple[datetime, datetime, float]], hours: int = 24,
+             finish_by: datetime | None = None, quiet: tuple[int, int] | None = None) -> dict[str, Any] | None:
+    """The cheapest start in the coming hours for a cycle like this, against starting now.
+
+    finish_by: it must be done by then (the next time it comes). quiet: (from, to) local hours it may not run in (a
+    noisy spin at night). A start the prices don't reach all the way is skipped, not the end of the search - a gap in
+    the forecast doesn't hide a cheap window after it."""
     if not curve or not rows:
         return None
     now = dt_util.utcnow().replace(second=0, microsecond=0)
     starts = [r[0] for r in rows]
+    length = timedelta(minutes=len(curve))
+
+    def allowed(when: datetime) -> bool:
+        if finish_by is not None and when + length > finish_by:
+            return False
+        if quiet is not None:
+            a, b = quiet
+            t, end = when, when + length
+            while t < end:
+                h = dt_util.as_local(t).hour
+                if (a <= h < b) if a < b else (h >= a or h < b):
+                    return False
+                t += timedelta(minutes=15)
+        return True
+
     now_cost = cost_of(curve, now, rows, starts)
     if now_cost is None:
         return None
-    best, best_cost = now, now_cost
+    best, best_cost = (now, now_cost) if allowed(now) else (None, None)
     when = now + STEP - timedelta(minutes=now.minute % 15)
     while when < now + timedelta(hours=hours):
-        cost = cost_of(curve, when, rows, starts)
-        if cost is None:
-            break
-        if cost < best_cost - 1e-9:
+        if allowed(when) and (cost := cost_of(curve, when, rows, starts)) is not None \
+                and (best_cost is None or cost < best_cost - 1e-9):
             best, best_cost = when, cost
         when += STEP
-    return {"start": best.isoformat(), "cost": round(best_cost, 2), "now_cost": round(now_cost, 2),
-            "saving": round(now_cost - best_cost, 2)}
+    if best is None:
+        return None
+    return {"start": best.isoformat(), "end": (best + length).isoformat(), "cost": round(best_cost, 2),
+            "now_cost": round(now_cost, 2), "saving": round(now_cost - best_cost, 2),
+            "finish_by": finish_by.isoformat() if finish_by else None}

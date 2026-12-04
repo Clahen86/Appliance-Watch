@@ -23,12 +23,13 @@ from homeassistant.util import dt as dt_util, slugify
 from . import prices
 from .const import (
     ACTION_EMPTIED,
+    ACTION_STILL,
     CONF_KIND,
     CONF_POWER,
     DEFAULT_SETTINGS,
     DOMAIN,
     KIND_OTHER,
-    KIND_ORDER, KIND_WORDS,
+    KIND_ORDER, KIND_WORDS, NOT_APPLIANCE,
     SET_FINISH_AFTER_DRY,
     SET_NOTIFY,
     SET_ONLY_HOME,
@@ -72,7 +73,7 @@ SENTENCES = [
 
 # Short words that are part of other words: only as a whole word ("plug_four" isn't an oven, "blender" no printer) or at
 # the start of one ("kylskåp", not "skylight"; "klipper", not "hækklipper"). The rest are found anywhere ("kummefryser").
-_WHOLE_WORDS = {"four", "ender", "oven"}  # "oven": not "ovenpå" (upstairs) or "ovenlys"
+_WHOLE_WORDS = {"four", "ender", "oven", "spa", "bassin", "akku", "pond"}  # "oven": not "ovenpå" (upstairs) or "ovenlys"
 _WORD_START = {"kyl", "dish", "druck", "klipper", "frys", "cafe", "café", "bread"}
 _NOT_LETTER_BEFORE, _NOT_LETTER_AFTER = r"(?<![^\W\d_])", r"(?![^\W\d_])"
 
@@ -92,6 +93,8 @@ def _has_word(text: str, word: str) -> bool:
 
 def guess_kind(*names: str | None) -> str:
     text = " ".join(n for n in names if n).lower()
+    if any(w in text for w in NOT_APPLIANCE):
+        return KIND_OTHER  # a car's charger (Energy Pilot's), never a battery charger here
     for kind in KIND_ORDER:  # the more particular first: "vaske-tørre" before "vask", "tørretumbler" before "vask"
         if any(_has_word(text, w) for w in KIND_WORDS[kind]):
             return kind
@@ -205,6 +208,11 @@ class Hub:
                 return None if state is None else state.state == "home"
         return None
 
+    def nobody_home(self) -> bool:
+        """Every chosen phone is known to be away (a phone whose place isn't known counts as maybe home)."""
+        home = [self._is_home(s) for s in self.settings.get(SET_NOTIFY) or [] if s.startswith("notify.")]
+        return bool(home) and all(v is False for v in home)
+
     def targets(self) -> list[str]:
         services = [s for s in self.settings.get(SET_NOTIFY) or [] if s.startswith("notify.")]
         if not self.settings.get(SET_ONLY_HOME):
@@ -227,7 +235,7 @@ class Hub:
         return self.speaker.quiet_now()
 
     async def async_notify(self, machine: Machine, title: str, message: str, emptied: bool = False,
-                           hold: str | None = None) -> bool:
+                           hold: str | None = None, still: bool = False) -> bool:
         """Push it to the phones. Returns whether it went out. hold ("done", "remind", "start", "resumed"): in the
         quiet hours it waits, and only the latest per machine is sent when they end."""
         if self._house_chat_tells():
@@ -242,8 +250,15 @@ class Hub:
             if service.startswith("notify.mobile_app_"):
                 extra: dict[str, Any] = {"tag": f"aw_{machine.entry.entry_id}", "group": DOMAIN,
                                          "url": f"/{PANEL}", "clickAction": f"/{PANEL}"}
+                # The buttons belong to this run: a push left on a phone can't answer for a later one.
+                cid = ((machine.detector.cycle or {}).get("id") or "")
+                actions = []
                 if emptied:
-                    extra["actions"] = [{"action": ACTION_EMPTIED + machine.entry.entry_id, "title": t(self.hass, "emptied")}]
+                    actions.append({"action": f"{ACTION_EMPTIED}{machine.entry.entry_id}|{cid}", "title": t(self.hass, "emptied")})
+                if still:
+                    actions.append({"action": f"{ACTION_STILL}{machine.entry.entry_id}|{cid}", "title": t(self.hass, "still_running")})
+                if actions:
+                    extra["actions"] = actions
                 data["data"] = extra
             domain, name = service.split(".", 1)
             try:
@@ -275,8 +290,17 @@ class Hub:
     @callback
     def _action(self, event: Event) -> None:
         action = str(event.data.get("action", ""))
-        if action.startswith(ACTION_EMPTIED) and (m := self.machines.get(action.removeprefix(ACTION_EMPTIED))):
-            m.async_emptied()
+        for prefix in (ACTION_EMPTIED, ACTION_STILL):
+            if not action.startswith(prefix):
+                continue
+            entry_id, _, cid = action.removeprefix(prefix).partition("|")
+            m = self.machines.get(entry_id)
+            if m is None or (cid and cid != (m.detector.cycle or {}).get("id")):
+                return  # an old push: the run it was about is long gone
+            if prefix == ACTION_EMPTIED:
+                m.async_emptied()
+            else:
+                m.async_still_running()
 
     @callback
     def async_wear_issue(self, machine: Machine, found: list[dict[str, Any]]) -> None:

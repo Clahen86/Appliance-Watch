@@ -9,8 +9,10 @@ SIGNAL_UPDATE = f"{DOMAIN}_update_{{}}"
 EVENT_STARTED = f"{DOMAIN}_started"
 EVENT_FINISHED = f"{DOMAIN}_finished"
 EVENT_EMPTIED = f"{DOMAIN}_emptied"
+EVENT_INTERRUPTED = f"{DOMAIN}_interrupted"  # a run that ended without being done: the reading lost, or ran too long
 EVENT_ALERT = f"{DOMAIN}_alert"  # a watched machine (freezer, dehumidifier): trouble, or working again
 ACTION_EMPTIED = "APPLIANCE_WATCH_EMPTIED_"
+ACTION_STILL = "APPLIANCE_WATCH_STILL_"  # "it isn't done" from the push
 
 CONF_POWER = "power_sensor"
 CONF_ENERGY = "energy_sensor"
@@ -73,11 +75,20 @@ KIND_OVEN = "oven"
 KIND_COFFEE = "coffee"
 KIND_DEHUMIDIFIER = "dehumidifier"
 KIND_FREEZER = "freezer"
+KIND_CHARGER = "charger"  # e-bike, tools, robot mower: done when the battery is full
+KIND_SLOWCOOKER = "slowcooker"  # slow cooker, rice cooker, multicooker: hours of on-and-off heat
+KIND_KETTLE = "kettle"
+KIND_PUMP = "pump"  # drain/sump, well or circulation pump: runs too often, nonstop, or stopped
+KIND_SPA = "spa"  # hot tub: told when it is warm
+KIND_AQUARIUM = "aquarium"  # aquarium or pond pump: must always run
 KIND_OTHER = "other"
 KINDS = [KIND_DISHWASHER, KIND_WASHER, KIND_DRYER, KIND_WASHER_DRYER, KIND_PRINTER, KIND_OVEN, KIND_COFFEE,
-         KIND_DEHUMIDIFIER, KIND_FREEZER, KIND_OTHER]
+         KIND_SLOWCOOKER, KIND_KETTLE, KIND_CHARGER, KIND_DEHUMIDIFIER, KIND_FREEZER, KIND_PUMP, KIND_SPA, KIND_AQUARIUM,
+         KIND_OTHER]
 # Machines that run all the time: watched for trouble (stopped, never stops, tank full) instead of cycles.
-WATCH_KINDS = {KIND_DEHUMIDIFIER, KIND_FREEZER}
+WATCH_KINDS = {KIND_DEHUMIDIFIER, KIND_FREEZER, KIND_PUMP, KIND_SPA, KIND_AQUARIUM}
+# Done is told, but there is nothing to empty: ready again by itself a little after.
+AUTO_EMPTY = {KIND_KETTLE, KIND_CHARGER}
 
 STATE_OFF = "off"
 STATE_RUNNING = "running"
@@ -103,10 +114,29 @@ KIND_WORDS = {
                         "affugt"),
     KIND_FREEZER: ("fryser", "freezer", "gefrier", "frys", "vriezer", "congélateur", "congelateur", "køleskab", "koeleskab", "kyl",
                    "fridge", "refrigerator", "kühlschrank", "kuhlschrank", "kjøleskap", "koelkast", "réfrigérateur", "frigo"),
+    KIND_CHARGER: ("oplader", "batterilader", "charger", "ladegerät", "ladegerat", "laddare", "oplaadstation",
+                   "chargeur", "automower", "robotklipper", "robotplæneklipper", "robotplaeneklipper", "mähroboter", "mahroboter",
+                   "robotgräsklippare", "gressklipper", "maaier", "tondeuse", "elcykel", "ebike", "e-bike", "e_bike",
+                   "akku", "værktøjsbatteri"),
+    KIND_SLOWCOOKER: ("slowcooker", "slow_cooker", "slow cooker", "langtidsgryde", "crockpot", "crock_pot", "schongarer",
+                      "långkok", "langkok", "riskoger", "rice_cooker", "rice cooker", "reiskocher", "riskokare", "rijstkoker",
+                      "cuiseur", "multicooker", "instant_pot", "instantpot", "mijoteuse"),
+    KIND_KETTLE: ("elkedel", "kettle", "wasserkocher", "vattenkokare", "vannkoker", "waterkoker", "bouilloire"),
+    KIND_PUMP: ("drænpumpe", "draenpumpe", "pumpesump", "dykpumpe", "brøndpumpe", "brondpumpe", "cirkulationspumpe", "sump_pump",
+                "sump pump", "sumppump", "well_pump", "well pump", "circulation_pump", "circulation pump", "tauchpumpe",
+                "brunnenpumpe", "umwälzpumpe", "umwalzpumpe", "dränkpump", "brunnspump", "cirkulationspump", "drenspumpe",
+                "dompelpomp", "circulatiepomp", "grundfos", "pumpe"),
+    KIND_SPA: ("boblebad", "hot_tub", "hot tub", "hottub", "jacuzzi", "whirlpool", "badestamp", "bubbelpool", "badtunna",
+               "bubbelbad", "spa"),
+    KIND_AQUARIUM: ("akvarie", "akvarium", "aquarium", "dampumpe", "damfilter", "pond", "teichpumpe", "teichfilter", "dammpump",
+                    "vijverpomp", "bassin"),
 }
 # The order words are tried: the more particular before the general ("vaske-tørre" before "vask" and "tørre").
 KIND_ORDER = (KIND_WASHER_DRYER, KIND_DISHWASHER, KIND_DRYER, KIND_WASHER, KIND_PRINTER, KIND_DEHUMIDIFIER, KIND_FREEZER,
-              KIND_COFFEE, KIND_OVEN)
+              KIND_SLOWCOOKER, KIND_KETTLE, KIND_COFFEE, KIND_OVEN, KIND_AQUARIUM, KIND_SPA, KIND_CHARGER, KIND_PUMP)
+# A car's charger is Energy Pilot's - never taken for a battery charger here.
+NOT_APPLIANCE = ("elbil", "wallbox", "easee", "zaptec", "go-e", "go_e", "tesla", "ev_charger", "ev charger", "evse",
+                 "ladeboks", "ladestander", "laddbox", "ohme", "myenergi", "zappi", "chargepoint", "ocpp", "vehicle")
 
 
 @dataclass(frozen=True)
@@ -120,6 +150,7 @@ class Profile:
     needs_heat: bool  # only done after it has heated (a dishwasher always heats; a cold wash doesn't)
     min_cycle_s: float  # shorter than this was not a programme
     burst_s: float  # activity shorter than this after the end is the machine finishing off (pump, anti-crease)
+    rel_end: float = 0.0  # a charger: below this share of its peak it is only keeping the battery topped up (= done)
 
 
 PROFILES = {
@@ -132,6 +163,12 @@ PROFILES = {
     KIND_COFFEE: Profile(20, 500, 90, 60, True, 45, 30),
     KIND_DEHUMIDIFIER: Profile(40, 2000, 900, 900, False, 600, 0),  # watched, not cycles
     KIND_FREEZER: Profile(25, 2000, 900, 900, False, 300, 0),  # watched, not cycles
+    KIND_CHARGER: Profile(4, 100000, 600, 300, False, 900, 120, rel_end=0.12),  # steady, then tapers off to a trickle
+    KIND_SLOWCOOKER: Profile(20, 150, 1500, 900, True, 1800, 120),  # hours of heat in short bursts with long rests
+    KIND_KETTLE: Profile(200, 1000, 20, 15, True, 40, 10),  # a couple of minutes at full power
+    KIND_PUMP: Profile(15, 100000, 900, 900, False, 30, 0),  # watched, not cycles
+    KIND_SPA: Profile(40, 1200, 900, 900, False, 600, 0),  # watched: told when it is warm
+    KIND_AQUARIUM: Profile(3, 100000, 900, 900, False, 60, 0),  # watched: must always run
     KIND_OTHER: Profile(10, 800, 600, 180, False, 300, 120),
 }
 

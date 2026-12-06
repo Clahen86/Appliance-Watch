@@ -84,3 +84,7 @@ You need a smart plug that measures power (W) on each machine.
 - **Panel og kort** med animerede maskiner.
 
 <p align="center"><img src="docs/panel_da.png" width="300" alt="Panelet på dansk"></p>
+
+---
+
+☕ If it makes your home better, you can [buy me a coffee on Ko-fi](https://ko-fi.com/clahen86). Thank you!

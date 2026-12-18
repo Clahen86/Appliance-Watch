@@ -6,6 +6,9 @@ Like it? A coffee helps me keep making it – thank you! ☕
 
 Newest first. Each version lists what changed since the one before.
 
+## 0.10.1 – 2026-12-18
+- Bugfix
+
 ## 0.10.0 – 2026-12-04
 
 - New machines, each with its own animation: battery charger (e-bike, tools, robot mower: told when the battery is full), slow cooker / rice cooker, kettle (told when the water boils), pump (starts unusually often, runs without stopping, or stops), hot tub (told when it's warm) and aquarium / pond pump (told within minutes if it stops). A car's charger is never taken for one of them

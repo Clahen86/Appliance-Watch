@@ -580,6 +580,9 @@ class Machine:
                           "paused" if self.state == STATE_RUNNING and quiet_now >= 90 else None)
             # How far it has come, for the door: opened near the end it is emptied, earlier it is a pause.
             self.detector.progress = self.progress / 100 if self.progress is not None and self.live_score >= learning.LIVE_SURE else None
+            # the latest it should end: the programme's longest run so far (only for a sure match seen a few times)
+            self.detector.expected_end = c["start"] + st["max_duration"] if st and st.get("count", 0) >= 2 \
+                and st.get("max_duration") and self.live_score >= learning.LIVE_SURE else None
             self._say_live(c, elapsed)
             problem = learning.fault(c, st, elapsed)
             if problem and not any(f.get("live") == c.get("id") for f in self.findings):

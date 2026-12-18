@@ -324,3 +324,20 @@ def test_goes_on_after_done_by_hand():
     at(4, 8)
     at(45, 6)
     assert [e for e, _ in events if e in ("finished", "resumed", "started")] == ["started", "finished", "resumed"]
+
+
+def test_done_5_min_past_the_programmes_end_at_1w_issue_1():
+    """#1: a washer resting at 1 W after a recognised programme: done 5 minutes past the programme's longest run, even
+    when the learned rest that means "done" is longer."""
+    d = Detector(PROFILES["washer"], standby=0.3)
+    t = 0.0
+    for _ in range(60):  # an hour of washing with heat
+        d.sample(t, 2000.0)
+        t += 60
+    d.end_quiet_s = 10 ** 6  # (whatever it learned: it would never be called done by the rest alone)
+    d.expected_end = t + 60
+    d.sample(t, 1.0)
+    for _ in range(12):
+        t += 60
+        d.tick(t)
+    assert d.state == STATE_FINISHED and d.cycle["end_reason"] == "overdue"

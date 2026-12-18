@@ -6,6 +6,9 @@ Like it? A coffee helps me keep making it – thank you! ☕
 
 Newest first. Each version lists what changed since the one before.
 
+## 0.11.0 – 2026-12-18
+- A recognised programme that is 5 minutes past its longest run, with the power resting low, is marked as done - a machine resting at 1 W no longer keeps "running" (#1)
+
 ## 0.10.1 – 2026-12-18
 - Bugfix
 

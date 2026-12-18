@@ -16,6 +16,8 @@ from __future__ import annotations
 
 from typing import Any
 
+OVERDUE_S = 300  # past the recognised programme's end and resting low this long: done
+
 from .const import (
     FINISHED_KEEP_S,
     MAX_CYCLE_S,
@@ -62,6 +64,10 @@ class Detector:
         self._door_at: float | None = None  # the door opened in a rest that might still be a pause
         # Set from outside: how far the programme it is running has come (0-1), when it is known.
         self.progress: float | None = None
+        # Set from outside: when the recognised programme should be over at the latest (its longest run) - None when not
+        # known. 5 minutes past it and resting low, it is done (#1: 1 W after the end kept it "running")
+        self.expected_end: float | None = None
+        self._low_since: float | None = None
         # Just emptied while still drying at a few watts: that isn't a new (quiet) programme.
         self._low_blocked = False
 
@@ -84,6 +90,7 @@ class Detector:
             self.standby = w if self.standby is None else self.standby * 0.95 + w * 0.05
         if w <= self.off_w:
             self._low_blocked = False
+        self._low_since = (self._low_since or t) if w < self.low_w else None
         if w >= self._threshold():
             events += self._active(t, w)
         self.w = w
@@ -263,6 +270,9 @@ class Detector:
             return events
         if t - c["start"] >= p.max_cycle_s:
             return events + self._finish(t, "timeout")
+        if (self.expected_end is not None and t >= self.expected_end + OVERDUE_S and self.w is not None
+                and self._low_since is not None and t - self._low_since >= OVERDUE_S):
+            return events + self._finish(t, "overdue")
         if quiet <= 0:
             return events
         if self._may_finish(t):
@@ -311,7 +321,7 @@ class Detector:
     def _finish(self, t: float, reason: str) -> list[tuple[str, Any]]:
         c = self.cycle
         assert c is not None
-        c["end"] = c["last_active"] if reason in ("quiet", "door") else t
+        c["end"] = c["last_active"] if reason in ("quiet", "door", "overdue") else t
         c["end_reason"] = reason
         c["duration"] = round(c["end"] - c["start"])
         if c["duration"] < self.profile.min_cycle_s and reason in ("quiet", "door", "switch"):
@@ -384,6 +394,7 @@ class Detector:
         self._burst = None
         self._door_at = None
         self.progress = None
+        self.expected_end = None
 
     # ---------- keeping it over a restart ----------
 

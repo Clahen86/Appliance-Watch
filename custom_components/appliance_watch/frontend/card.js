@@ -106,7 +106,7 @@ class ApplianceWatchCard extends HTMLElement {
       <circle class="va" cx="32" cy="32" r="27" stroke-dasharray="169.6" stroke-dashoffset="${169.6 * (1 - (m.progress || 0) / 100)}"/></svg>
       <b>${left <= 1 ? "…" : left >= 60 ? hm(left) : left}</b></div>` : "";
     return `<div class="m s-${m.state}" style="--a:${m.state === "finished" ? "#22c55e" : ACCENT[m.kind] || ACCENT.other}" data-more="${m.entity_id}">${ring}
-      <div class="art">${machineSVG(m.kind, m.state, { display: display(m), uid: m.entity_id.replace(/\W/g, "").slice(-10) })}</div>
+      <div class="art">${machineSVG(m.kind, m.state, { display: display(m), uid: m.entity_id.replace(/\W/g, "") })}</div>
       <div class="txt"><div class="name">${esc(m.name || w.kinds[m.kind])}</div>
         <div class="main">${main}</div><div class="sub">${sub}</div>${bar}
         ${m.state === "finished" && !m.watched && !["kettle", "charger"].includes(m.kind) ? `<button data-empty="${m.entity_id}">✓ ${w.emptied}</button>` : ""}</div>

@@ -39,6 +39,7 @@ import uuid
 
 import voluptuous as vol
 
+from homeassistant.const import __version__ as _HA_VERSION
 from homeassistant.components import persistent_notification, websocket_api
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr, entity_registry as er
@@ -230,7 +231,7 @@ class Support:
             extra = self.summary() if self.summary else {}
         except Exception:  # noqa: BLE001
             extra = {"summary_failed": True}
-        return {"version": self.version(), "ha": {"version": str(getattr(self.hass.config, "version", "") or ""),
+        return {"version": self.version(), "ha": {"version": _HA_VERSION,
                                                   "country": self.hass.config.country, "language": self.hass.config.language},
                 "options": opts, "summary": extra, "errors": self.recent_errors}
 

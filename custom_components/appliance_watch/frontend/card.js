@@ -105,7 +105,7 @@ class ApplianceWatchCard extends HTMLElement {
     const ring = single && active && m.finish_time ? `<div class="ring"><svg viewBox="0 0 64 64"><circle class="tr" cx="32" cy="32" r="27"/>
       <circle class="va" cx="32" cy="32" r="27" stroke-dasharray="169.6" stroke-dashoffset="${169.6 * (1 - (m.progress || 0) / 100)}"/></svg>
       <b>${left <= 1 ? "…" : left >= 60 ? hm(left) : left}</b></div>` : "";
-    return `<div class="m s-${m.state}" style="--a:${m.state === "finished" ? "#22c55e" : ACCENT[m.kind] || ACCENT.other}" data-more="${m.entity_id}">${ring}
+    return `<div class="m s-${m.state}" style="--a:${m.state === "finished" ? "#22c55e" : ACCENT[m.kind] || ACCENT.other}" data-more="${m.entity_id}">${active || m.state === "finished" ? '<span class="edge"><i></i></span>' : ""}${ring}
       <div class="art">${machineSVG(m.kind, m.state, { display: display(m), uid: m.entity_id.replace(/\W/g, "") })}</div>
       <div class="txt"><div class="name">${esc(m.name || w.kinds[m.kind])}</div>
         <div class="main">${main}</div><div class="sub">${sub}</div>${bar}
@@ -115,18 +115,21 @@ class ApplianceWatchCard extends HTMLElement {
 }
 
 const CSS = `
-  @property --ang { syntax:"<angle>"; initial-value:0deg; inherits:false; }
   ha-card { padding:12px; overflow:hidden; }
   .title { font-size:18px; font-weight:600; margin:2px 4px 10px; letter-spacing:-.01em; }
   .m { cursor:pointer; position:relative; border-radius:22px; border:2px solid transparent; transition:background .4s; isolation:isolate; overflow:hidden; }
   .m::before { content:""; position:absolute; inset:0; z-index:-1; opacity:0; transition:opacity .5s;
     background:radial-gradient(130% 110% at 0% 0%, color-mix(in srgb, var(--a) 26%, transparent), transparent 65%); }
   .m.s-running::before, .m.s-finishing::before, .m.s-finished::before { opacity:1; }
-  .m.s-running, .m.s-finishing { background:linear-gradient(var(--card-background-color, var(--ha-card-background, #fff)), var(--card-background-color, var(--ha-card-background, #fff))) padding-box,
-    conic-gradient(from var(--ang), var(--a), transparent 30%, transparent 70%, var(--a)) border-box; animation:orbit 3.5s linear infinite; }
-  @keyframes orbit { to { --ang:360deg; } }
-  .m.s-finished { border-color:#22c55e; animation:glow 2.4s ease-in-out infinite; }
-  @keyframes glow { 50% { box-shadow:0 0 0 5px rgba(34,197,94,.14); } }
+  .m.s-running, .m.s-finishing, .m.s-finished { border-color:color-mix(in srgb, var(--a) 28%, transparent); }
+  /* a soft light that runs round the edge - only turned (no repaint), the same as on a room's tile */
+  .edge { position:absolute; inset:0; border-radius:20px; padding:2px; pointer-events:none; z-index:1; overflow:hidden;
+    -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask-composite:exclude; }
+  .edge i { position:absolute; left:50%; top:50%; width:220%; aspect-ratio:1; translate:-50% -50%; will-change:transform;
+    background:conic-gradient(from 0deg, transparent 0deg 250deg, color-mix(in srgb, var(--a) 0%, transparent) 262deg, color-mix(in srgb, var(--a) 70%, transparent) 300deg, color-mix(in srgb, var(--a) 40%, #fff) 322deg, color-mix(in srgb, var(--a) 60%, transparent) 336deg, transparent 352deg);
+    filter:drop-shadow(0 0 4px var(--a)); animation:orbit 7s linear infinite; }
+  .m.s-finished .edge i { animation-duration:10s; }
+  @keyframes orbit { to { transform:rotate(360deg); } }
   .single .m { display:flex; align-items:center; gap:14px; padding:10px 12px; }
   .single .art { width:100px; height:122px; flex:none; filter:drop-shadow(0 10px 12px rgba(0,0,0,.18)); }
   .tiles { display:grid; grid-template-columns:repeat(auto-fit, minmax(118px, 1fr)); gap:10px; }
@@ -149,7 +152,7 @@ const CSS = `
   button { margin-top:8px; font:inherit; font-size:13px; font-weight:600; border:0; border-radius:14px; padding:7px 14px; background:#22c55e; color:#fff; cursor:pointer;
     box-shadow:0 6px 14px -6px rgba(34,197,94,.7); }
   .none { color:var(--secondary-text-color); padding:12px; }
-  @media (prefers-reduced-motion: reduce) { .m { animation:none !important; } }
+  @media (prefers-reduced-motion: reduce) { .m, .edge i { animation:none !important; } }
 `;
 
 const EDITOR = {

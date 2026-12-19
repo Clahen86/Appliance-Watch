@@ -6,6 +6,9 @@ Like it? A coffee helps me keep making it – thank you! ☕
 
 Newest first. Each version lists what changed since the one before.
 
+## 0.12.2 – 2026-12-19
+- The card: a running or finished machine gets a soft light that runs round its edge instead of the blinking pulse - calmer, and lighter on phones
+
 ## 0.12.1 – 2026-12-19
 - The card: with a washing machine and a dishwasher on the same card, the water no longer spills outside the washing machine's drum
 - "Get help" reports now include the Home Assistant version

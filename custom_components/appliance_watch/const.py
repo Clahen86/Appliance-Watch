@@ -20,6 +20,7 @@ CONF_DOOR = "door_sensor"
 CONF_SWITCH = "switch"
 CONF_KIND = "kind"
 CONF_SPEAKER = "speaker"
+CONF_NATIVE = "native_device"  # the machine's own device (Miele, Home Connect …): "" finds it, "none" leaves it out
 
 # Global settings (panel ⚙️), kept in the integration's own store.
 SET_NOTIFY = "notify"

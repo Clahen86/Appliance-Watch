@@ -14,7 +14,7 @@ from typing import Any
 
 from .const import Profile
 
-CLEAN_REASONS = ("quiet", "door")
+CLEAN_REASONS = ("quiet", "door", "device")  # "device": the machine said so itself
 SAME = 0.72  # a finished cycle this similar to a programme is that programme
 LIVE_SURE = 0.6  # a running cycle this similar is probably that programme
 LIVE_FROM_S = 300

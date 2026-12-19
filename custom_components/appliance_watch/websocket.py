@@ -17,6 +17,7 @@ from . import ai
 from . import prices
 from .const import (
     CONF_DOOR,
+    CONF_NATIVE,
     CONF_SPEAKER,
     SAY_KINDS,
     SET_QUIET,
@@ -194,8 +195,8 @@ async def _dismiss(hass, m: Machine, msg):
 
 
 async def _machine_settings(hass, m: Machine, msg):
-    options = {CONF_KIND: m.kind, **{k: m.option(k) for k in (CONF_DOOR, CONF_ENERGY, CONF_SWITCH, CONF_SPEAKER)}}
-    for key in (CONF_KIND, CONF_DOOR, CONF_ENERGY, CONF_SWITCH, CONF_SPEAKER):
+    options = {CONF_KIND: m.kind, **{k: m.option(k) for k in (CONF_DOOR, CONF_ENERGY, CONF_SWITCH, CONF_SPEAKER, CONF_NATIVE)}}
+    for key in (CONF_KIND, CONF_DOOR, CONF_ENERGY, CONF_SWITCH, CONF_SPEAKER, CONF_NATIVE):
         if key in msg:
             options[key] = msg[key]
     options = {k: v for k, v in options.items() if v}
@@ -239,6 +240,7 @@ ws_machine_settings = _simple("machine_settings", {
     vol.Optional("name"): str, vol.Optional(CONF_KIND): vol.In(KINDS), vol.Optional(CONF_DOOR): vol.Any(None, cv.entity_id),
     vol.Optional(CONF_ENERGY): vol.Any(None, cv.entity_id), vol.Optional(CONF_SWITCH): vol.Any(None, cv.entity_id),
     vol.Optional(CONF_SPEAKER): vol.Any(None, cv.entity_domain("media_player")),
+    vol.Optional(CONF_NATIVE): vol.Any(None, str),
 }, _machine_settings, admin=True)
 ws_ai_name = _simple("ai_name", {vol.Required("program"): str}, _ai_name)
 ws_ai_explain = _simple("ai_explain", {vol.Required("cycle_id"): str}, _ai_explain)

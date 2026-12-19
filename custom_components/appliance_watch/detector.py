@@ -137,6 +137,13 @@ class Detector:
             events += self._resume(t)
         return events
 
+    def device_done(self, t: float) -> list[tuple[str, Any]]:
+        """The machine itself says it is done (its own integration): done now, and a clean end to learn from."""
+        events = self._advance(t)
+        if self.state in (STATE_RUNNING, STATE_FINISHING) and self.confirmed:
+            events += self._finish(t, "device")
+        return events
+
     def force_finish(self, t: float) -> list[tuple[str, Any]]:
         events = self._advance(t)
         if self.state in (STATE_RUNNING, STATE_FINISHING):

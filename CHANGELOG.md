@@ -6,6 +6,10 @@ Like it? A coffee helps me keep making it – thank you! ☕
 
 Newest first. Each version lists what changed since the one before.
 
+## 0.12.0 – 2026-12-19
+- The machine's own word: a connected Miele, Home Connect (Bosch/Siemens), LG ThinQ or SmartThings machine is found by itself, and its time left and programme are used right from the first run - "done" is the moment the machine says so. Can be picked or turned off in the machine's settings
+- The small "Support" line is now at the bottom of the front page instead of under Help
+
 ## 0.11.0 – 2026-12-18
 - A recognised programme that is 5 minutes past its longest run, with the power resting low, is marked as done - a machine resting at 1 W no longer keeps "running" (#1)
 

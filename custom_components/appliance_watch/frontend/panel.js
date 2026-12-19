@@ -81,7 +81,7 @@ const T = {
     usual: "usually", rename: "Rename", merge: "Merge into…", forget: "Forget", del: "Delete", changeProgram: "Change programme",
     learned: "learned from", unclear: "Not learned from", reasons: { power_lost: "power reading lost", timeout: "ran too long", forced: "ended by hand", switch: "switched off" },
     resumed: "paused - learned", findings: "Worth knowing", dismiss: "OK", live: "Live", watts: "W", finishNow: "It's done",
-    machine: "This machine", kind: "Machine", door: "Door sensor", energy: "Energy meter", switch: "Switch", none: "None",
+    machine: "This machine", kind: "Machine", native: "Machine's own status", auto: "Automatic", fromMachine: "From the machine", door: "Door sensor", energy: "Energy meter", switch: "Switch", none: "None",
     s: {
       phones: "Notifications", phonesHint: "Who gets a message when a machine is done.", onlyHome: "Only those at home",
       onlyHomeHint: "Phones away from home get nothing - unless nobody is home.", start: "Also when it starts",
@@ -114,7 +114,7 @@ const T = {
     usual: "normalt", rename: "Omdøb", merge: "Slå sammen med…", forget: "Glem", del: "Slet", changeProgram: "Skift program",
     learned: "lært af", unclear: "Ikke lært af", reasons: { power_lost: "mistede strømmålingen", timeout: "kørte for længe", forced: "afsluttet i hånden", switch: "slukket" },
     resumed: "holdt pause - lært", findings: "Godt at vide", dismiss: "OK", live: "Live", watts: "W", finishNow: "Den er færdig",
-    machine: "Denne maskine", kind: "Maskine", door: "Dørsensor", energy: "Energimåler", switch: "Kontakt", none: "Ingen",
+    machine: "Denne maskine", kind: "Maskine", native: "Maskinens egen status", auto: "Automatisk", fromMachine: "Fra maskinen", door: "Dørsensor", energy: "Energimåler", switch: "Kontakt", none: "Ingen",
     s: {
       phones: "Besked", phonesHint: "Hvem der får besked, når en maskine er færdig.", onlyHome: "Kun dem der er hjemme",
       onlyHomeHint: "Telefoner ude af huset får intet - medmindre ingen er hjemme.", start: "Også når den starter",
@@ -147,7 +147,7 @@ const T = {
     usual: "meist", rename: "Umbenennen", merge: "Zusammenführen mit…", forget: "Vergessen", del: "Löschen", changeProgram: "Programm ändern",
     learned: "gelernt aus", unclear: "Nicht daraus gelernt", reasons: { power_lost: "Strommessung verloren", timeout: "lief zu lange", forced: "von Hand beendet", switch: "ausgeschaltet" },
     resumed: "Pause gemacht - gelernt", findings: "Gut zu wissen", dismiss: "OK", live: "Live", watts: "W", finishNow: "Es ist fertig",
-    machine: "Dieses Gerät", kind: "Gerät", door: "Türsensor", energy: "Energiezähler", switch: "Schalter", none: "Keiner",
+    machine: "Dieses Gerät", kind: "Gerät", native: "Eigener Gerätestatus", auto: "Automatisch", fromMachine: "Vom Gerät", door: "Türsensor", energy: "Energiezähler", switch: "Schalter", none: "Keiner",
     s: {
       phones: "Benachrichtigungen", phonesHint: "Wer eine Nachricht bekommt, wenn ein Gerät fertig ist.", onlyHome: "Nur wer zu Hause ist",
       onlyHomeHint: "Handys außer Haus bekommen nichts - außer wenn niemand zu Hause ist.", start: "Auch beim Start",
@@ -180,7 +180,7 @@ const T = {
     usual: "vanligen", rename: "Byt namn", merge: "Slå ihop med…", forget: "Glöm", del: "Ta bort", changeProgram: "Byt program",
     learned: "lärt av", unclear: "Inte lärt av", reasons: { power_lost: "tappade strömmätningen", timeout: "körde för länge", forced: "avslutad för hand", switch: "avstängd" },
     resumed: "pausade - lärt", findings: "Bra att veta", dismiss: "OK", live: "Live", watts: "W", finishNow: "Den är klar",
-    machine: "Den här maskinen", kind: "Maskin", door: "Dörrsensor", energy: "Energimätare", switch: "Brytare", none: "Ingen",
+    machine: "Den här maskinen", kind: "Maskin", native: "Maskinens egen status", auto: "Automatiskt", fromMachine: "Från maskinen", door: "Dörrsensor", energy: "Energimätare", switch: "Brytare", none: "Ingen",
     s: {
       phones: "Aviseringar", phonesHint: "Vem som får ett meddelande när en maskin är klar.", onlyHome: "Bara de som är hemma",
       onlyHomeHint: "Telefoner som är borta får inget - om inte ingen är hemma.", start: "Även när den startar",
@@ -213,7 +213,7 @@ const T = {
     usual: "vanligvis", rename: "Gi nytt navn", merge: "Slå sammen med…", forget: "Glem", del: "Slett", changeProgram: "Bytt program",
     learned: "lært av", unclear: "Ikke lært av", reasons: { power_lost: "mistet strømmålingen", timeout: "gikk for lenge", forced: "avsluttet for hånd", switch: "slått av" },
     resumed: "tok pause - lært", findings: "Greit å vite", dismiss: "OK", live: "Live", watts: "W", finishNow: "Den er ferdig",
-    machine: "Denne maskinen", kind: "Maskin", door: "Dørsensor", energy: "Energimåler", switch: "Bryter", none: "Ingen",
+    machine: "Denne maskinen", kind: "Maskin", native: "Maskinens egen status", auto: "Automatisk", fromMachine: "Fra maskinen", door: "Dørsensor", energy: "Energimåler", switch: "Bryter", none: "Ingen",
     s: {
       phones: "Varsler", phonesHint: "Hvem som får beskjed når en maskin er ferdig.", onlyHome: "Bare de som er hjemme",
       onlyHomeHint: "Telefoner utenfor huset får ingenting - med mindre ingen er hjemme.", start: "Også når den starter",
@@ -246,7 +246,7 @@ const T = {
     usual: "meestal", rename: "Hernoemen", merge: "Samenvoegen met…", forget: "Vergeten", del: "Verwijderen", changeProgram: "Programma wijzigen",
     learned: "geleerd van", unclear: "Niet van geleerd", reasons: { power_lost: "stroommeting kwijt", timeout: "duurde te lang", forced: "met de hand beëindigd", switch: "uitgezet" },
     resumed: "pauze gehad - geleerd", findings: "Goed om te weten", dismiss: "OK", live: "Live", watts: "W", finishNow: "Hij is klaar",
-    machine: "Dit apparaat", kind: "Apparaat", door: "Deursensor", energy: "Energiemeter", switch: "Schakelaar", none: "Geen",
+    machine: "Dit apparaat", kind: "Apparaat", native: "Eigen status van het apparaat", auto: "Automatisch", fromMachine: "Van het apparaat", door: "Deursensor", energy: "Energiemeter", switch: "Schakelaar", none: "Geen",
     s: {
       phones: "Meldingen", phonesHint: "Wie een bericht krijgt als een apparaat klaar is.", onlyHome: "Alleen wie thuis is",
       onlyHomeHint: "Telefoons buitenshuis krijgen niets - tenzij er niemand thuis is.", start: "Ook bij het starten",
@@ -279,7 +279,7 @@ const T = {
     usual: "d'habitude", rename: "Renommer", merge: "Fusionner avec…", forget: "Oublier", del: "Supprimer", changeProgram: "Changer de programme",
     learned: "appris de", unclear: "Rien appris de", reasons: { power_lost: "mesure de puissance perdue", timeout: "a duré trop longtemps", forced: "arrêté à la main", switch: "éteint" },
     resumed: "en pause - appris", findings: "Bon à savoir", dismiss: "OK", live: "En direct", watts: "W", finishNow: "C'est terminé",
-    machine: "Cet appareil", kind: "Appareil", door: "Capteur de porte", energy: "Compteur d'énergie", switch: "Interrupteur", none: "Aucun",
+    machine: "Cet appareil", kind: "Appareil", native: "État de l’appareil", auto: "Automatique", fromMachine: "De l’appareil", door: "Capteur de porte", energy: "Compteur d'énergie", switch: "Interrupteur", none: "Aucun",
     s: {
       phones: "Notifications", phonesHint: "Qui reçoit un message quand un appareil a terminé.", onlyHome: "Seulement ceux qui sont là",
       onlyHomeHint: "Les téléphones hors de la maison ne reçoivent rien - sauf si personne n'est là.", start: "Aussi au démarrage",
@@ -448,6 +448,7 @@ class ApplianceWatchPanel extends HTMLElement {
     const slot = r.getElementById("support-slot");
     if (slot) {  // one element kept between draws, so a half-written message isn't lost
       this._sup = this._sup || document.createElement(defineSupport("appliance_watch"));
+      this._sup.noKofi = true;  // on the front page instead, under the machines
       this._sup.hass = this._hass;
       slot.appendChild(this._sup);
     }
@@ -496,6 +497,7 @@ class ApplianceWatchPanel extends HTMLElement {
       ${ms.length ? this._timeline() : ""}
       ${ms.length ? `<div class="grid">${ms.map((m) => this._card(m)).join("")}</div>` : `<div class="empty">${machineSVG("washer", "off", { uid: "e" })}<p>${this.w.noMachines}</p></div>`}
       ${found ? `<section><h3>🔎 ${t.found}</h3>${found}</section>` : ""}
+      ${this._admin && ms.length ? `<clahen86-kofi name="Appliance Watch" lang="${esc(this.L)}"></clahen86-kofi>` : ""}
     </main>`;
   }
 
@@ -634,7 +636,7 @@ class ApplianceWatchPanel extends HTMLElement {
         <div class="chips">${active ? `<span class="chip prog">${m.tentative ? this.px.guess + " " : ""}${esc(m.program || w.unknownTime)}</span>` : ""}
           ${active && m.live_cost != null ? `<span class="chip" id="cost">${money(m.live_cost, m.currency)} ${t.sinceStart}</span>` : ""}
           ${active ? `<span class="chip" id="watt">⚡ ${Math.round(m.power || 0)} ${t.watts}</span>` : ""}</div>
-        ${active && (m.phase || m.finish_range) ? `<div class="chips">${m.phase ? `<span class="chip">${esc(this.px.phases[m.phase] || m.phase)}</span>` : ""}
+        ${active && (m.phase || m.finish_range || (m.native && m.finish_time)) ? `<div class="chips">${m.native && m.finish_time ? `<span class="chip">📡 ${this.t.fromMachine}</span>` : ""}${m.phase ? `<span class="chip">${esc(this.px.phases[m.phase] || m.phase)}</span>` : ""}
           ${m.finish_range ? `<span class="chip">${this.px.between.replace("{a}", clock(m.finish_range[0])).replace("{b}", clock(m.finish_range[1]))}</span>` : ""}</div>` : ""}
         <div class="actions">${m.state === "finished" && !m.watched && !NO_EMPTY.has(m.kind) ? `<button class="primary" data-act="emptied" data-id="${m.entry_id}">✓ ${w.emptied}</button>
           <button class="ghost" data-act="still" data-id="${m.entry_id}">${this.px.still}</button>` : ""}
@@ -740,6 +742,10 @@ class ApplianceWatchPanel extends HTMLElement {
       <label>${t.name}<input data-ms="name" value="${esc(m.name)}"></label>
       <div class="lbl">${t.kind}</div><div class="seg">${["dishwasher", "washer", "dryer", "washer_dryer", "printer", "oven", "coffee", "slowcooker", "kettle", "charger", "dehumidifier", "freezer", "pump", "spa", "aquarium", "other"].map((k) =>
         `<button class="${m.kind === k ? "on" : ""}" data-act="mskind" data-kind="${k}">${w.kinds[k]}</button>`).join("")}</div>
+      ${(m.native_options || []).length ? `<label>📡 ${t.native}<select data-ms="native_device">
+        <option value="" ${!m.native_device ? "selected" : ""}>${t.auto}${!m.native_device && m.native_found ? ` (${esc((m.native_options.find((o) => o.id === m.native_found) || {}).name || "")})` : ""}</option>
+        <option value="none" ${m.native_device === "none" ? "selected" : ""}>${t.none}</option>
+        ${m.native_options.map((o) => `<option value="${esc(o.id)}" ${o.id === m.native_device ? "selected" : ""}>${esc(o.name)}</option>`).join("")}</select></label>` : ""}
       <label>${t.door}<select data-ms="door_sensor">${opts((s) => s.entity_id.startsWith("binary_sensor.") && ["door", "opening", "window"].includes(s.attributes.device_class), d.door_sensor)}</select></label>
       <label>${t.energy}<select data-ms="energy_sensor">${opts((s) => s.entity_id.startsWith("sensor.") && s.attributes.device_class === "energy", d.energy_sensor)}</select></label>
       <label>${t.switch}<select data-ms="switch">${opts((s) => s.entity_id.startsWith("switch."), d.switch)}</select></label>

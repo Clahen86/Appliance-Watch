@@ -12,13 +12,16 @@ import uuid
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP, STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
+from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_call_later, async_track_state_change_event, async_track_time_interval
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from . import learning, prices
+from . import learning, native, prices
 from .const import (
+    CONF_NATIVE,
+    KIND_WORDS,
     CONF_DOOR,
     CONF_SPEAKER,
     CONF_ENERGY,
@@ -99,6 +102,11 @@ class Machine:
         self._learn_task: Any = None
         self._cheap_key: Any = None
         self._stopped = False
+        self.native: dict[str, str] = {}  # the machine's own entities: "status", "end", "left", "program"
+        self.native_device: str | None = None
+        self._native_was: str | None = None
+        self._native_tried = 0.0
+        self._native_unsub: Any = None
 
     # ---------- what it is ----------
 
@@ -175,6 +183,7 @@ class Machine:
         watch = [power] + [e for e in (self.option(CONF_DOOR), self.option(CONF_SWITCH)) if e]
         self._unsubs.append(async_track_state_change_event(self.hass, watch, self._changed))
         self._unsubs.append(async_track_time_interval(self.hass, self._tick, TICK))
+        self._find_native()
         self._unsubs.append(self.hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, self._on_stop))
         if (state := self.hass.states.get(power)) is not None:
             w = _watts(state.state, state.attributes)
@@ -271,6 +280,9 @@ class Machine:
         for unsub in self._unsubs:
             unsub()
         self._unsubs.clear()
+        if self._native_unsub:
+            self._native_unsub()
+            self._native_unsub = None
         if self._remind_cancel:
             self._remind_cancel()
         await self._save()
@@ -311,12 +323,78 @@ class Machine:
             self._handle(self.detector.switched_off(now))
         self._refresh()
 
+    # ---------- the machine's own word ----------
+
+    def native_options(self) -> list[dict[str, str]]:
+        """Devices that tell a status or a time left - to pick from in the machine's settings."""
+        return [{"id": d["id"], "name": d["name"]} for d in self._devices() if native.roles(d["rows"], self.hass.states.get)]
+
+    def _devices(self, only: str | None = None) -> list[dict[str, Any]]:
+        ents, devs = er.async_get(self.hass), dr.async_get(self.hass)
+        rows: dict[str, list[dict[str, Any]]] = {}
+        for e in ents.entities.values():
+            if not e.device_id or e.disabled_by or e.domain not in ("sensor", "select") or (only and e.device_id != only):
+                continue
+            st = self.hass.states.get(e.entity_id)
+            rows.setdefault(e.device_id, []).append({
+                "entity_id": e.entity_id, "translation_key": e.translation_key,
+                "device_class": (st.attributes.get("device_class") if st else None) or e.device_class or e.original_device_class,
+                "unit": e.unit_of_measurement})
+        out = []
+        for did, r in rows.items():
+            if (d := devs.async_get(did)) is not None:
+                out.append({"id": did, "name": d.name_by_user or d.name or did, "model": d.model, "area": d.area_id, "rows": r})
+        return out
+
+    @callback
+    def _find_native(self) -> None:
+        """Which device is this machine, and which of its entities say what. Looked for again every 10 minutes while
+        none is found (the brand's integration may start after this one)."""
+        self._native_tried = time.time()
+        if self.watcher:
+            return
+        opt = self.option(CONF_NATIVE)
+        found: tuple[str | None, dict[str, str]] = (None, {})
+        try:
+            if opt and opt != "none":
+                devs = self._devices(opt)
+                found = (opt, native.roles(devs[0]["rows"], self.hass.states.get)) if devs else (None, {})
+            elif opt != "none":
+                plug = er.async_get(self.hass).async_get(self.option(CONF_POWER))
+                area = plug.area_id if plug else None
+                if plug and plug.device_id and area is None and (d := dr.async_get(self.hass).async_get(plug.device_id)):
+                    area = d.area_id
+                found = native.find(self._devices(), KIND_WORDS.get(self.kind, ()), plug.device_id if plug else None, area,
+                                    self.hass.states.get)
+        except Exception:  # noqa: BLE001 - never in the way of the power reading
+            _LOGGER.debug("No own device found for %s", self.name, exc_info=True)
+        if found[1] == self.native:
+            return
+        if self._native_unsub:
+            self._native_unsub()
+            self._native_unsub = None
+        self.native_device, self.native = found
+        if self.native:
+            self._native_unsub = async_track_state_change_event(self.hass, list(self.native.values()), self._native_changed)
+            self._native_was = native.read(self.native, self.hass.states.get, dt_util.utcnow())["status"]
+
+    @callback
+    def _native_changed(self, _event: Event[EventStateChangedData]) -> None:
+        now = native.read(self.native, self.hass.states.get, dt_util.utcnow())
+        if now["status"] == "done" and self._native_was == "run":
+            self._handle(self.detector.device_done(time.time()))
+        if now["status"]:
+            self._native_was = now["status"]
+        self._refresh()
+
     @callback
     def _tick(self, _now: datetime) -> None:
         if self.watcher:
             self._watched(self.watcher.tick(time.time()))
             self._refresh()
             return
+        if not self.native and time.time() - self._native_tried > 600:
+            self._find_native()
         if self._stale():
             self._handle(self.detector.sample(time.time(), None))  # a frozen reading: no more energy counted on it
         self._handle(self.detector.tick(time.time()))
@@ -444,6 +522,8 @@ class Machine:
         self.care["runs"] = self.care.get("runs", 0) + 1
         self.care["hours"] = round(self.care.get("hours", 0.0) + cycle.get("duration", 0) / 3600, 2)
         self._check_care()
+        if cycle.get("program") is None and cycle.get("native_program"):
+            cycle["program"], cycle["score"], cycle["by"] = self.program_by_name(cycle["native_program"]), 1.0, "device"
         if cycle.get("program") is None:
             pid, score = learning.classify(cycle, self.learned())
             if pid is None and cycle["clean"]:
@@ -555,8 +635,13 @@ class Machine:
         if c is not None and self.state in (STATE_RUNNING, STATE_FINISHING):
             self._count_cost()
             elapsed = now - c["start"]
+            nat = native.read(self.native, self.hass.states.get, dt_util.utcnow()) if self.native else {}
+            if nat.get("program"):
+                c["native_program"] = nat["program"]  # learned under the machine's own name when it ends
             if c.get("program") and c.get("by") == "user":
                 self.live_program, self.live_score = c["program"], 1.0
+            elif c.get("native_program"):
+                self.live_program, self.live_score = self.program_by_name(c["native_program"]), 1.0
             else:
                 self.live_program, self.live_score = learning.match_live(c, elapsed, self.learned())
             self._update_quiet()
@@ -578,6 +663,14 @@ class Machine:
             self.phase = ("longer" if st and st["count"] >= 3 and elapsed > st["max_duration"] * 1.1 else
                           "drying" if self.state == STATE_FINISHING and (self.detector.w or 0) > self.detector.off_w else
                           "paused" if self.state == STATE_RUNNING and quiet_now >= 90 else None)
+            if nat.get("end"):
+                # The machine's own time left: right from the first run, nothing to learn first.
+                left = max(0.0, (nat["end"] - dt_util.utcnow()).total_seconds())
+                self.finish_time, self.finish_range = nat["end"], None
+                self.progress = round(min(99.0, 100 * elapsed / max(1.0, elapsed + left)), 1)
+                self.live_score = max(self.live_score, learning.LIVE_SURE)
+                if self.phase == "longer":
+                    self.phase = None
             # How far it has come, for the door: opened near the end it is emptied, earlier it is a pause.
             self.detector.progress = self.progress / 100 if self.progress is not None and self.live_score >= learning.LIVE_SURE else None
             # the latest it should end: the programme's longest run so far (only for a sure match seen a few times)
@@ -1008,6 +1101,7 @@ class Machine:
             "care": [x for x in self.care_list() if x["due"] or full], "plan": self.plan,
             "ready_at": self.watcher.ready_at if self.watcher else None,
             "watched": bool(self.watcher), "alert": self.watcher.alert if self.watcher else None,
+            "native": bool(self.native), "native_device": self.option(CONF_NATIVE) or "",
         }
         month = dt_util.now().replace(day=1, hour=0, minute=0, second=0, microsecond=0).timestamp()
         today = dt_util.start_of_local_day().timestamp()
@@ -1029,6 +1123,8 @@ class Machine:
             out["live_curve"] = [round(x, 2) for x in c["curve"]] if c else None
             out["end_quiet"] = round(self.detector.end_quiet_s)
             out["stats"] = self._stats()
+            out["native_options"] = self.native_options() if not self.watcher else []
+            out["native_found"] = self.native_device
         return out
 
     def _stats(self) -> dict[str, Any]:

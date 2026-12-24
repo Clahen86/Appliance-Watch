@@ -33,7 +33,7 @@ no motor) and the machine has only rested longer than its own programme ever pau
 - **Notifications** – to whoever is home, with an *Emptied ✓* button, one reminder if nobody empties it, and
   "move the laundry to the dryer". Quiet at night (22–07): the latest message waits until morning – alarms still come at once.
 - **Speakers** – says it out loud: done, nearly done, not emptied, move to the dryer, emptied, started – each on or off.
-  Music pauses and comes back, quiet at night (said in the morning instead), only when someone is home.
+  Music pauses and comes back (also on Google/Chromecast speakers that play a radio or a stream), quiet at night (said in the morning instead), only when someone is home.
 - **Learns from your history** – a new machine learns its programmes from the power history Home Assistant already
   has, so it's good from day one.
 - **Your month at a glance** – cycles, kWh and cost this month, a timeline of today, and a live power curve while it

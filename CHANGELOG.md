@@ -6,6 +6,9 @@ Like it? A coffee helps me keep making it – thank you! ☕
 
 Newest first. Each version lists what changed since the one before.
 
+## 0.12.3 – 2026-12-24
+- Speakers: on a speaker that can't pause for a message (Google/Chromecast), the music that was playing starts again where it was once the message is said. Spotify or YouTube cast from a phone can't be started again by Home Assistant
+
 ## 0.12.2 – 2026-12-19
 - The card: a running or finished machine gets a soft light that runs round its edge instead of the blinking pulse - calmer, and lighter on phones
 

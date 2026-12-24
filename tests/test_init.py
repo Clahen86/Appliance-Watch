@@ -1,5 +1,6 @@
 """Setting up a machine, a whole cycle through Home Assistant, the panel's commands, Assist."""
 
+import asyncio
 from datetime import timedelta
 
 from freezegun.api import FrozenDateTimeFactory
@@ -13,6 +14,7 @@ from homeassistant import config_entries
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.setup import async_setup_component
+from homeassistant.util import dt as dt_util
 
 from custom_components.appliance_watch.const import DOMAIN, EVENT_FINISHED
 
@@ -281,3 +283,57 @@ async def test_setup_for_the_developer(hass: HomeAssistant) -> None:
     assert info["full"] is False
     support.d["full"] = True
     assert support.setup_info()["devices"][0]["entities"][0]["name"] == POWER
+
+
+async def test_music_comes_back_after_message(hass: HomeAssistant) -> None:
+    """A speaker that plays music but can't announce: the message is said, then the music starts again where it was."""
+    from unittest.mock import patch
+
+    from homeassistant.core import ServiceCall
+
+    radio = {"supported_features": 2 | 4096, "media_content_id": "http://radio/stream.mp3", "media_content_type": "music",
+             "app_name": "Default Media Receiver", "media_duration": 200, "media_position": 60,
+             "media_position_updated_at": dt_util.utcnow()}
+    calls: list[ServiceCall] = []
+
+    async def play(call: ServiceCall) -> None:
+        calls.append(call)
+        if call.data["entity_id"] in ("media_player.stue", ["media_player.stue"]):
+            hass.states.async_set("media_player.stue", "playing", {**radio, "media_content_id": call.data["media_content_id"]})
+
+    async def seek(call: ServiceCall) -> None:
+        calls.append(call)
+
+    hass.services.async_register("media_player", "play_media", play)
+    hass.services.async_register("media_player", "media_seek", seek)
+    hass.states.async_set("media_player.stue", "playing", radio)
+    hass.states.async_set("media_player.sonos", "playing", {"supported_features": 1048576 | 512})
+    await _setup(hass)
+    hub = hass.data[DOMAIN]
+    with patch("custom_components.appliance_watch.speaker._media_id", side_effect=lambda h, text, engine: f"tts:{text}"):
+        assert await hub.speaker.async_say(None, "done", "Hej", test=True, players=["media_player.stue", "media_player.sonos"])
+        await hass.async_block_till_done(wait_background_tasks=False)
+        await asyncio.sleep(0)
+        assert [c.data["media_content_id"] for c in calls] == ["tts:Hej", "tts:Hej"]
+        # The Sonos announces by itself; the other one says it and then ends the message
+        hass.states.async_set("media_player.stue", "idle", {**radio, "media_content_id": "tts:Hej"})
+        for _ in range(5):
+            await asyncio.sleep(0.01)
+            await hass.async_block_till_done()
+    ids = [(c.service, c.data.get("entity_id"), c.data.get("media_content_id") or c.data.get("seek_position")) for c in calls]
+    assert ("play_media", "media_player.stue", "http://radio/stream.mp3") in ids
+    seeks = [c for c in calls if c.service == "media_seek"]
+    assert seeks and 60 <= seeks[0].data["seek_position"] < 70
+    # Spotify on a Cast speaker can't be started again from here: only the message
+    calls.clear()
+    hass.states.async_set("media_player.stue", "playing", {**radio, "app_name": "Spotify", "media_content_id": "spotify:x"})
+    with patch("custom_components.appliance_watch.speaker._media_id", side_effect=lambda h, text, engine: f"tts:{text}"):
+        await hub.speaker.async_say(None, "done", "Hej", test=True, players=["media_player.stue"])
+        for _ in range(3):
+            await asyncio.sleep(0)
+            await hass.async_block_till_done()
+        hass.states.async_set("media_player.stue", "idle", {**radio, "media_content_id": "tts:Hej"})
+        for _ in range(5):
+            await asyncio.sleep(0.01)
+            await hass.async_block_till_done()
+    assert [c.data["media_content_id"] for c in calls] == ["tts:Hej"]

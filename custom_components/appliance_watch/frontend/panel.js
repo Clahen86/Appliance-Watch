@@ -651,7 +651,7 @@ class ApplianceWatchPanel extends HTMLElement {
     const month = f.month?.count ? `<div class="stats"><div><b>${f.month.count}</b><span>${t.cycles}</span></div><div><b>${num(f.month.kwh, this.L, 1)}</b><span>kWh</span></div>
       ${f.month.cost != null ? `<div><b>${money(f.month.cost, m.currency)}</b><span>${t.month.toLowerCase()}</span></div>` : ""}</div>` : "";
     return `${this._bar(esc(m.name), true)}<main>${head}${month}${live}${ask}${findings}${this._care(f, m)}${this._plan(f, m)}
-      ${m.watched ? "" : this._programs(f, m) + this._history(f, m)}${this._usage(f, m)}${this._admin ? this._machineSettings(m) : ""}</main>`;
+      ${m.watched ? "" : this._programs(f, m) + this._history(f, m)}${this._usage(f, m)}${this._admin ? this._machineSettings({ ...m, native_options: f.native_options, native_found: f.native_found }) : ""}</main>`;
   }
 
   _care(f, m) {

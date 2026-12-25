@@ -6,6 +6,9 @@ Like it? A coffee helps me keep making it – thank you! ☕
 
 Newest first. Each version lists what changed since the one before.
 
+## 0.12.4 – 2026-12-25
+- Machine settings: "Machine's own status" shows again, so you can pick the machine's own device (Home Connect, Miele …) by hand when it isn't found by itself (#2)
+
 ## 0.12.3 – 2026-12-24
 - Speakers: on a speaker that can't pause for a message (Google/Chromecast), the music that was playing starts again where it was once the message is said. Spotify or YouTube cast from a phone can't be started again by Home Assistant
 

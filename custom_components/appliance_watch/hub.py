@@ -30,7 +30,6 @@ from .const import (
     DOMAIN,
     KIND_OTHER,
     KIND_ORDER, KIND_WORDS, NOT_APPLIANCE,
-    SET_FINISH_AFTER_DRY,
     SET_NOTIFY,
     SET_ONLY_HOME,
     SET_PEAK_ADD,
@@ -173,7 +172,7 @@ class Hub:
         await self._store.async_save(self.settings)
         self._prices = None
         for m in self.machines.values():
-            m.detector.finish_after_drying = bool(self.settings.get(SET_FINISH_AFTER_DRY))
+            m.apply_finish_after_drying()
         self.async_changed()
 
     # ---------- prices ----------

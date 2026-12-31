@@ -41,7 +41,11 @@
           "kind": "Maskine",
           "door_sensor": "Dørsensor",
           "energy_sensor": "Energimåler",
-          "switch": "Kontakt"
+          "switch": "Kontakt",
+          "finish_after_drying": "Færdig når tørringen er slut"
+        },
+        "data_description": {
+          "finish_after_drying": "Venter til tørringen er slut, før den siger færdig – til opvaskemaskiner, der tørrer til sidst."
         }
       }
     }
@@ -65,6 +69,13 @@
         "pump": "Pumpe",
         "spa": "Boblebad",
         "aquarium": "Akvarie- / dampumpe"
+      }
+    },
+    "finish_dry": {
+      "options": {
+        "follow": "Som i indstillingerne",
+        "on": "Til",
+        "off": "Fra"
       }
     }
   },

@@ -41,7 +41,11 @@
           "kind": "Machine",
           "door_sensor": "Door sensor",
           "energy_sensor": "Energy meter",
-          "switch": "Switch"
+          "switch": "Switch",
+          "finish_after_drying": "Done when the drying is over"
+        },
+        "data_description": {
+          "finish_after_drying": "Waits for the drying to finish before saying it's done – for dishwashers that dry at the end."
         }
       }
     }
@@ -65,6 +69,13 @@
         "pump": "Pump",
         "spa": "Hot tub",
         "aquarium": "Aquarium / pond pump"
+      }
+    },
+    "finish_dry": {
+      "options": {
+        "follow": "As in the settings",
+        "on": "On",
+        "off": "Off"
       }
     }
   },

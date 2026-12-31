@@ -17,6 +17,7 @@ from . import ai
 from . import prices
 from .const import (
     CONF_DOOR,
+    CONF_FINISH_DRY,
     CONF_NATIVE,
     CONF_SPEAKER,
     SAY_KINDS,
@@ -195,10 +196,13 @@ async def _dismiss(hass, m: Machine, msg):
 
 
 async def _machine_settings(hass, m: Machine, msg):
-    options = {CONF_KIND: m.kind, **{k: m.option(k) for k in (CONF_DOOR, CONF_ENERGY, CONF_SWITCH, CONF_SPEAKER, CONF_NATIVE)}}
-    for key in (CONF_KIND, CONF_DOOR, CONF_ENERGY, CONF_SWITCH, CONF_SPEAKER, CONF_NATIVE):
+    keys = (CONF_DOOR, CONF_ENERGY, CONF_SWITCH, CONF_SPEAKER, CONF_NATIVE, CONF_FINISH_DRY)
+    options = {CONF_KIND: m.kind, **{k: m.option(k) for k in keys}}
+    for key in (CONF_KIND, *keys):
         if key in msg:
             options[key] = msg[key]
+    if options.get(CONF_FINISH_DRY) not in ("on", "off"):
+        options.pop(CONF_FINISH_DRY, None)  # "follow": as chosen in the settings
     options = {k: v for k, v in options.items() if v}
     title = (msg.get("name") or "").strip() or m.entry.title
     hass.config_entries.async_update_entry(m.entry, options=options, title=title)
@@ -241,6 +245,7 @@ ws_machine_settings = _simple("machine_settings", {
     vol.Optional(CONF_ENERGY): vol.Any(None, cv.entity_id), vol.Optional(CONF_SWITCH): vol.Any(None, cv.entity_id),
     vol.Optional(CONF_SPEAKER): vol.Any(None, cv.entity_domain("media_player")),
     vol.Optional(CONF_NATIVE): vol.Any(None, str),
+    vol.Optional(CONF_FINISH_DRY): vol.Any(None, vol.In(["follow", "on", "off"])),
 }, _machine_settings, admin=True)
 ws_ai_name = _simple("ai_name", {vol.Required("program"): str}, _ai_name)
 ws_ai_explain = _simple("ai_explain", {vol.Required("cycle_id"): str}, _ai_explain)

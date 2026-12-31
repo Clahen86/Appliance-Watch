@@ -41,7 +41,11 @@
           "kind": "Maskin",
           "door_sensor": "Dörrsensor",
           "energy_sensor": "Energimätare",
-          "switch": "Brytare"
+          "switch": "Brytare",
+          "finish_after_drying": "Klar när torkningen är slut"
+        },
+        "data_description": {
+          "finish_after_drying": "Väntar tills torkningen är slut innan den säger klar – för diskmaskiner som torkar på slutet."
         }
       }
     }
@@ -65,6 +69,13 @@
         "pump": "Pump",
         "spa": "Badtunna / spabad",
         "aquarium": "Akvarie- / dammpump"
+      }
+    },
+    "finish_dry": {
+      "options": {
+        "follow": "Som i inställningarna",
+        "on": "På",
+        "off": "Av"
       }
     }
   },

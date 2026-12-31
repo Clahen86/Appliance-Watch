@@ -20,6 +20,7 @@ CONF_DOOR = "door_sensor"
 CONF_SWITCH = "switch"
 CONF_KIND = "kind"
 CONF_SPEAKER = "speaker"
+CONF_FINISH_DRY = "finish_after_drying"  # this machine's own "done when the drying is over": "on", "off", gone = as in the settings
 CONF_NATIVE = "native_device"  # the machine's own device (Miele, Home Connect …): "" finds it, "none" leaves it out
 
 # Global settings (panel ⚙️), kept in the integration's own store.

@@ -20,6 +20,7 @@ from homeassistant.util import dt as dt_util
 
 from . import learning, native, prices
 from .const import (
+    CONF_FINISH_DRY,
     CONF_NATIVE,
     KIND_WORDS,
     CONF_DOOR,
@@ -129,6 +130,17 @@ class Machine:
         return self.entry.data.get(key)
 
     @property
+    def finish_after_drying(self) -> bool:
+        """Done when the drying is over: this machine's own choice, else the one in the settings."""
+        own = self.option(CONF_FINISH_DRY)
+        if own in ("on", "off"):
+            return own == "on"
+        return bool(self.hub.settings.get(SET_FINISH_AFTER_DRY))
+
+    def apply_finish_after_drying(self) -> None:
+        self.detector.finish_after_drying = self.finish_after_drying
+
+    @property
     def state(self) -> str:
         return self.watcher.state if self.watcher else self.detector.state
 
@@ -176,7 +188,7 @@ class Machine:
         if self.watcher:
             self.watcher.load(data.get("watcher"), time.time())
             self.imported = True  # nothing to learn from the history: there are no programmes
-        self.detector.finish_after_drying = bool(self.hub.settings.get(SET_FINISH_AFTER_DRY))
+        self.apply_finish_after_drying()
         self._last_wh = (self.detector.cycle or {}).get("wh", 0.0)
         self._update_quiet()
         power = self.option(CONF_POWER)
@@ -1102,6 +1114,8 @@ class Machine:
             "ready_at": self.watcher.ready_at if self.watcher else None,
             "watched": bool(self.watcher), "alert": self.watcher.alert if self.watcher else None,
             "native": bool(self.native), "native_device": self.option(CONF_NATIVE) or "",
+            "finish_after_drying": self.option(CONF_FINISH_DRY) or "",
+            "finish_after_drying_all": bool(self.hub.settings.get(SET_FINISH_AFTER_DRY)),
         }
         month = dt_util.now().replace(day=1, hour=0, minute=0, second=0, microsecond=0).timestamp()
         today = dt_util.start_of_local_day().timestamp()

@@ -41,7 +41,11 @@
           "kind": "Gerät",
           "door_sensor": "Türsensor",
           "energy_sensor": "Energiezähler",
-          "switch": "Schalter"
+          "switch": "Schalter",
+          "finish_after_drying": "Fertig, wenn das Trocknen vorbei ist"
+        },
+        "data_description": {
+          "finish_after_drying": "Wartet, bis das Trocknen vorbei ist, bevor es fertig meldet – für Geschirrspüler, die am Ende trocknen."
         }
       }
     }
@@ -65,6 +69,13 @@
         "pump": "Pumpe",
         "spa": "Whirlpool",
         "aquarium": "Aquarium- / Teichpumpe"
+      }
+    },
+    "finish_dry": {
+      "options": {
+        "follow": "Wie in den Einstellungen",
+        "on": "An",
+        "off": "Aus"
       }
     }
   },

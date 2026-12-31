@@ -337,3 +337,59 @@ async def test_music_comes_back_after_message(hass: HomeAssistant) -> None:
             await asyncio.sleep(0.01)
             await hass.async_block_till_done()
     assert [c.data["media_content_id"] for c in calls] == ["tts:Hej"]
+
+
+async def test_finish_after_drying_per_machine(hass: HomeAssistant, hass_ws_client) -> None:
+    entry = await _setup(hass)
+    hub = hass.data[DOMAIN]
+    m = entry.runtime_data
+    assert m.finish_after_drying is False and m.detector.finish_after_drying is False  # follows the settings: off
+    await hub.async_save_settings({"finish_after_drying": True})
+    assert m.detector.finish_after_drying is True  # still follows
+
+    ws = await hass_ws_client(hass)
+    await ws.send_json({"id": 1, "type": f"{DOMAIN}/machine_settings", "entry_id": entry.entry_id,
+                        "finish_after_drying": "off"})
+    assert (await ws.receive_json())["success"]
+    await hass.async_block_till_done()
+    m = entry.runtime_data  # reloaded with its own choice
+    assert entry.options["finish_after_drying"] == "off"
+    assert m.finish_after_drying is False and m.detector.finish_after_drying is False
+    await hub.async_save_settings({"finish_after_drying": True})
+    assert m.detector.finish_after_drying is False  # its own choice wins over the settings
+
+    await ws.send_json({"id": 2, "type": f"{DOMAIN}/machine_settings", "entry_id": entry.entry_id,
+                        "finish_after_drying": "on"})
+    assert (await ws.receive_json())["success"]
+    await hass.async_block_till_done()
+    m = entry.runtime_data
+    await hub.async_save_settings({"finish_after_drying": False})
+    assert m.detector.finish_after_drying is True
+
+    await ws.send_json({"id": 3, "type": f"{DOMAIN}/machine_settings", "entry_id": entry.entry_id, "finish_after_drying": None})
+    assert (await ws.receive_json())["success"]
+    await hass.async_block_till_done()
+    m = entry.runtime_data
+    assert "finish_after_drying" not in entry.options  # follows the settings again
+    assert m.detector.finish_after_drying is False
+    await ws.send_json({"id": 4, "type": f"{DOMAIN}/machine", "entry_id": entry.entry_id})
+    res = (await ws.receive_json())["result"]
+    assert res["finish_after_drying"] == "" and res["finish_after_drying_all"] is False
+
+
+async def test_options_flow_finish_after_drying(hass: HomeAssistant) -> None:
+    entry = await _setup(hass, speaker="media_player.kokken")
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert result["type"] is FlowResultType.FORM
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"kind": "dishwasher", "finish_after_drying": "on"})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert entry.options["finish_after_drying"] == "on" and entry.options["speaker"] == "media_player.kokken"
+    assert entry.runtime_data.detector.finish_after_drying is True
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"kind": "dishwasher", "finish_after_drying": "follow"})
+    await hass.async_block_till_done()
+    assert "finish_after_drying" not in entry.options
+    assert entry.runtime_data.detector.finish_after_drying is False

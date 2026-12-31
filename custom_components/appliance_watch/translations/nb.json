@@ -41,7 +41,11 @@
           "kind": "Maskin",
           "door_sensor": "Dørsensor",
           "energy_sensor": "Energimåler",
-          "switch": "Bryter"
+          "switch": "Bryter",
+          "finish_after_drying": "Ferdig når tørkingen er over"
+        },
+        "data_description": {
+          "finish_after_drying": "Venter til tørkingen er over før den sier ferdig – for oppvaskmaskiner som tørker til slutt."
         }
       }
     }
@@ -65,6 +69,13 @@
         "pump": "Pumpe",
         "spa": "Boblebad",
         "aquarium": "Akvarie- / dampumpe"
+      }
+    },
+    "finish_dry": {
+      "options": {
+        "follow": "Som i innstillingene",
+        "on": "På",
+        "off": "Av"
       }
     }
   },

@@ -11,7 +11,9 @@ from homeassistant.const import CONF_NAME
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr, entity_registry as er, selector
 
-from .const import CONF_DOOR, CONF_ENERGY, CONF_KIND, CONF_POWER, CONF_SWITCH, DOMAIN, KINDS
+from .const import (
+    CONF_DOOR, CONF_ENERGY, CONF_FINISH_DRY, CONF_KIND, CONF_NATIVE, CONF_POWER, CONF_SPEAKER, CONF_SWITCH, DOMAIN, KINDS,
+)
 from .hub import _clean_name, guess_kind
 
 
@@ -62,6 +64,11 @@ def _details(defaults: dict[str, Any], name: bool = True) -> vol.Schema:
     ):
         value = defaults.get(key)
         fields[vol.Optional(key, description={"suggested_value": value} if value else None)] = sel
+    if not name:  # a machine that is set up: its own "done when the drying is over", or as in the settings
+        fields[vol.Required(CONF_FINISH_DRY, default=defaults.get(CONF_FINISH_DRY) or "follow")] = selector.SelectSelector(
+            selector.SelectSelectorConfig(options=["follow", "on", "off"], translation_key="finish_dry",
+                                          mode=selector.SelectSelectorMode.DROPDOWN)
+        )
     return vol.Schema(fields)
 
 
@@ -120,7 +127,10 @@ class ApplianceWatchFlow(ConfigFlow, domain=DOMAIN):
 
 class ApplianceWatchOptions(OptionsFlow):
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        if user_input is not None:
-            return self.async_create_entry(data={k: v for k, v in user_input.items() if v})
         current = dict(self.config_entry.options or self.config_entry.data)
+        if user_input is not None:
+            if user_input.get(CONF_FINISH_DRY) not in ("on", "off"):
+                user_input.pop(CONF_FINISH_DRY, None)
+            kept = {k: current[k] for k in (CONF_SPEAKER, CONF_NATIVE) if current.get(k)}  # set in the panel only
+            return self.async_create_entry(data={**kept, **{k: v for k, v in user_input.items() if v}})
         return self.async_show_form(step_id="init", data_schema=_details(current, name=False))

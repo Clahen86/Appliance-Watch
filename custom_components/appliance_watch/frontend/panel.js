@@ -87,7 +87,7 @@ const T = {
       onlyHomeHint: "Phones away from home get nothing - unless nobody is home.", start: "Also when it starts",
       remind: "Remind if not emptied", off: "Off", price: "Electricity price", priceHint: "For the price of each cycle and the cheapest time to start.", priceEP: "⚡ Energy Pilot (the full price)", extras: "On top of the spot price", extrasH: "Your price is the spot price alone – add the grid tariff and taxes so a cycle costs what it really costs.", add: "Grid tariff and taxes per kWh", vat: "VAT %", peak: "Dearer period", peakAdd: "Extra per kWh then",
       cheap: "Show a cheaper start when it saves at least", ai: "AI helper", aiHint: "Names programmes and explains odd cycles. It never measures anything.",
-      dry: "Done when the drying is over", dryHint: "Off: done as soon as the work is over (it may still dry quietly).",
+      dry: "Done when the drying is over", dryHint: "Off: done as soon as the work is over (it may still dry quietly).", dryOwn: "Waits for the drying to finish before saying it's done – for dishwashers that dry at the end.", on: "On",
     },
   },
   da: {
@@ -120,7 +120,7 @@ const T = {
       onlyHomeHint: "Telefoner ude af huset får intet - medmindre ingen er hjemme.", start: "Også når den starter",
       remind: "Påmind hvis ikke tømt", off: "Fra", price: "Elpris", priceHint: "Til prisen for hver vask og det billigste tidspunkt at starte.", priceEP: "⚡ Energipilot (den samlede pris)", extras: "Oven i spotprisen", extrasH: "Din pris er kun spotprisen – læg nettarif og afgifter oveni, så en vask koster det, den virkelig koster.", add: "Nettarif og afgifter pr. kWh", vat: "Moms %", peak: "Dyr periode", peakAdd: "Ekstra pr. kWh i perioden",
       cheap: "Vis billigere start, når den sparer mindst", ai: "AI-hjælper", aiHint: "Navngiver programmer og forklarer mærkelige vaske. Den måler aldrig noget.",
-      dry: "Færdig når tørringen er slut", dryHint: "Fra: færdig så snart arbejdet er slut (den kan stadig tørre stille).",
+      dry: "Færdig når tørringen er slut", dryHint: "Fra: færdig så snart arbejdet er slut (den kan stadig tørre stille).", dryOwn: "Venter til tørringen er slut, før den siger færdig – til opvaskemaskiner, der tørrer til sidst.", on: "Til",
     },
   },
   de: {
@@ -153,7 +153,7 @@ const T = {
       onlyHomeHint: "Handys außer Haus bekommen nichts - außer wenn niemand zu Hause ist.", start: "Auch beim Start",
       remind: "Erinnern, wenn nicht ausgeräumt", off: "Aus", price: "Strompreis", priceHint: "Für den Preis jedes Durchlaufs und die günstigste Startzeit.", priceEP: "⚡ Energy Pilot (der volle Preis)", extras: "Zusätzlich zum Spotpreis", extrasH: "Dein Preis ist nur der Spotpreis – rechne Netzentgelt und Abgaben dazu, damit ein Durchlauf kostet, was er wirklich kostet.", add: "Netzentgelt und Abgaben pro kWh", vat: "MwSt. %", peak: "Teurere Zeit", peakAdd: "Aufschlag pro kWh dann",
       cheap: "Günstigeren Start zeigen, wenn er mindestens spart", ai: "KI-Helfer", aiHint: "Benennt Programme und erklärt seltsame Durchläufe. Er misst nie etwas.",
-      dry: "Fertig, wenn das Trocknen vorbei ist", dryHint: "Aus: fertig, sobald die Arbeit vorbei ist (es kann noch leise trocknen).",
+      dry: "Fertig, wenn das Trocknen vorbei ist", dryHint: "Aus: fertig, sobald die Arbeit vorbei ist (es kann noch leise trocknen).", dryOwn: "Wartet, bis das Trocknen vorbei ist, bevor es fertig meldet – für Geschirrspüler, die am Ende trocknen.", on: "An",
     },
   },
   sv: {
@@ -186,7 +186,7 @@ const T = {
       onlyHomeHint: "Telefoner som är borta får inget - om inte ingen är hemma.", start: "Även när den startar",
       remind: "Påminn om den inte är tömd", off: "Av", price: "Elpris", priceHint: "För priset på varje körning och billigaste tid att starta.", priceEP: "⚡ Energy Pilot (hela priset)", extras: "Utöver spotpriset", extrasH: "Ditt pris är bara spotpriset – lägg till nätavgift och skatter så att en körning kostar vad den verkligen kostar.", add: "Nätavgift och skatter per kWh", vat: "Moms %", peak: "Dyrare period", peakAdd: "Extra per kWh då",
       cheap: "Visa billigare start när den sparar minst", ai: "AI-hjälpare", aiHint: "Namnger program och förklarar konstiga körningar. Den mäter aldrig något.",
-      dry: "Klar när torkningen är slut", dryHint: "Av: klar så fort arbetet är slut (den kan fortfarande torka tyst).",
+      dry: "Klar när torkningen är slut", dryHint: "Av: klar så fort arbetet är slut (den kan fortfarande torka tyst).", dryOwn: "Väntar tills torkningen är slut innan den säger klar – för diskmaskiner som torkar på slutet.", on: "På",
     },
   },
   nb: {
@@ -219,7 +219,7 @@ const T = {
       onlyHomeHint: "Telefoner utenfor huset får ingenting - med mindre ingen er hjemme.", start: "Også når den starter",
       remind: "Påminn hvis ikke tømt", off: "Av", price: "Strømpris", priceHint: "For prisen på hver vask og det billigste tidspunktet å starte.", priceEP: "⚡ Energy Pilot (hele prisen)", extras: "I tillegg til spotprisen", extrasH: "Prisen din er bare spotprisen – legg til nettleie og avgifter, så en vask koster det den virkelig koster.", add: "Nettleie og avgifter per kWh", vat: "MVA %", peak: "Dyrere periode", peakAdd: "Ekstra per kWh da",
       cheap: "Vis billigere start når den sparer minst", ai: "AI-hjelper", aiHint: "Navngir programmer og forklarer rare vask. Den måler aldri noe.",
-      dry: "Ferdig når tørkingen er over", dryHint: "Av: ferdig så snart arbeidet er over (den kan fortsatt tørke stille).",
+      dry: "Ferdig når tørkingen er over", dryHint: "Av: ferdig så snart arbeidet er over (den kan fortsatt tørke stille).", dryOwn: "Venter til tørkingen er over før den sier ferdig – for oppvaskmaskiner som tørker til slutt.", on: "På",
     },
   },
   nl: {
@@ -252,7 +252,7 @@ const T = {
       onlyHomeHint: "Telefoons buitenshuis krijgen niets - tenzij er niemand thuis is.", start: "Ook bij het starten",
       remind: "Herinneren als niet uitgeruimd", off: "Uit", price: "Stroomprijs", priceHint: "Voor de prijs van elke keer en het goedkoopste moment om te starten.", priceEP: "⚡ Energy Pilot (de volle prijs)", extras: "Bovenop de spotprijs", extrasH: "Je prijs is alleen de spotprijs – tel netkosten en belastingen erbij, zodat een keer kost wat het echt kost.", add: "Netkosten en belastingen per kWh", vat: "Btw %", peak: "Duurdere periode", peakAdd: "Extra per kWh dan",
       cheap: "Goedkopere start tonen als die minstens bespaart", ai: "AI-hulp", aiHint: "Geeft programma's een naam en legt vreemde keren uit. Meet zelf nooit iets.",
-      dry: "Klaar als het drogen voorbij is", dryHint: "Uit: klaar zodra het werk voorbij is (hij kan nog stil nadrogen).",
+      dry: "Klaar als het drogen voorbij is", dryHint: "Uit: klaar zodra het werk voorbij is (hij kan nog stil nadrogen).", dryOwn: "Wacht tot het drogen voorbij is voordat hij klaar meldt – voor vaatwassers die aan het eind drogen.", on: "Aan",
     },
   },
   fr: {
@@ -285,7 +285,7 @@ const T = {
       onlyHomeHint: "Les téléphones hors de la maison ne reçoivent rien - sauf si personne n'est là.", start: "Aussi au démarrage",
       remind: "Rappeler si pas vidé", off: "Désactivé", price: "Prix de l'électricité", priceHint: "Pour le prix de chaque cycle et le meilleur moment pour démarrer.", priceEP: "⚡ Energy Pilot (le prix complet)", extras: "En plus du prix spot", extrasH: "Votre prix n'est que le prix spot – ajoutez le réseau et les taxes pour qu'un cycle coûte ce qu'il coûte vraiment.", add: "Réseau et taxes par kWh", vat: "TVA %", peak: "Période plus chère", peakAdd: "Supplément par kWh alors",
       cheap: "Proposer un départ moins cher s'il économise au moins", ai: "Assistant IA", aiHint: "Nomme les programmes et explique les cycles bizarres. Il ne mesure jamais rien.",
-      dry: "Terminé quand le séchage est fini", dryHint: "Désactivé : terminé dès que le travail est fini (il peut encore sécher en silence).",
+      dry: "Terminé quand le séchage est fini", dryHint: "Désactivé : terminé dès que le travail est fini (il peut encore sécher en silence).", dryOwn: "Attend la fin du séchage avant d'annoncer la fin – pour les lave-vaisselle qui sèchent à la fin.", on: "Activé",
     },
   },
 };
@@ -749,6 +749,10 @@ class ApplianceWatchPanel extends HTMLElement {
       <label>${t.door}<select data-ms="door_sensor">${opts((s) => s.entity_id.startsWith("binary_sensor.") && ["door", "opening", "window"].includes(s.attributes.device_class), d.door_sensor)}</select></label>
       <label>${t.energy}<select data-ms="energy_sensor">${opts((s) => s.entity_id.startsWith("sensor.") && s.attributes.device_class === "energy", d.energy_sensor)}</select></label>
       <label>${t.switch}<select data-ms="switch">${opts((s) => s.entity_id.startsWith("switch."), d.switch)}</select></label>
+      ${m.watched ? "" : `<label>💧 ${t.s.dry}<select data-ms="finish_after_drying">
+        <option value="" ${!m.finish_after_drying ? "selected" : ""}>${t.k.asDefault} (${m.finish_after_drying_all ? t.s.on : t.s.off})</option>
+        ${["on", "off"].map((v) => `<option value="${v}" ${m.finish_after_drying === v ? "selected" : ""}>${t.s[v]}</option>`).join("")}</select>
+        <div class="muted">${t.s.dryOwn}</div></label>`}
       <label>🔊 ${t.k.own}<select data-ms="speaker"><option value="">${t.k.asDefault}</option>${states.filter((s) => s.entity_id.startsWith("media_player.") && (s.attributes.supported_features & 512))
         .map((s) => `<option value="${s.entity_id}" ${s.entity_id === d.speaker ? "selected" : ""}>${esc(s.attributes.friendly_name || s.entity_id)}</option>`).join("")}</select></label>
       <button class="wide soft" data-act="learn">🧠 ${t.learnHistory}</button>

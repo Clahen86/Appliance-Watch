@@ -41,7 +41,11 @@
           "kind": "Apparaat",
           "door_sensor": "Deursensor",
           "energy_sensor": "Energiemeter",
-          "switch": "Schakelaar"
+          "switch": "Schakelaar",
+          "finish_after_drying": "Klaar als het drogen voorbij is"
+        },
+        "data_description": {
+          "finish_after_drying": "Wacht tot het drogen voorbij is voordat hij klaar meldt – voor vaatwassers die aan het eind drogen."
         }
       }
     }
@@ -65,6 +69,13 @@
         "pump": "Pomp",
         "spa": "Bubbelbad",
         "aquarium": "Aquarium- / vijverpomp"
+      }
+    },
+    "finish_dry": {
+      "options": {
+        "follow": "Zoals in de instellingen",
+        "on": "Aan",
+        "off": "Uit"
       }
     }
   },

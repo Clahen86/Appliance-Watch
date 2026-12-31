@@ -41,7 +41,11 @@
           "kind": "Appareil",
           "door_sensor": "Capteur de porte",
           "energy_sensor": "Compteur d'énergie",
-          "switch": "Interrupteur"
+          "switch": "Interrupteur",
+          "finish_after_drying": "Terminé quand le séchage est fini"
+        },
+        "data_description": {
+          "finish_after_drying": "Attend la fin du séchage avant d'annoncer la fin – pour les lave-vaisselle qui sèchent à la fin."
         }
       }
     }
@@ -65,6 +69,13 @@
         "pump": "Pompe",
         "spa": "Spa",
         "aquarium": "Pompe d’aquarium / de bassin"
+      }
+    },
+    "finish_dry": {
+      "options": {
+        "follow": "Comme dans les réglages",
+        "on": "Activé",
+        "off": "Désactivé"
       }
     }
   },

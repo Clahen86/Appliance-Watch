@@ -6,6 +6,10 @@ Like it? A coffee helps me keep making it – thank you! ☕
 
 Newest first. Each version lists what changed since the one before.
 
+## 0.13.0 – 2026-12-31
+- "Done when the drying is over" can now be set per machine: follow the global setting, on or off - e.g. on just for the dishwasher (#449)
+- Saving a machine in Home Assistant's own Configure dialog no longer clears its speaker choice
+
 ## 0.12.4 – 2026-12-25
 - Machine settings: "Machine's own status" shows again, so you can pick the machine's own device (Home Connect, Miele …) by hand when it isn't found by itself (#2)
 
